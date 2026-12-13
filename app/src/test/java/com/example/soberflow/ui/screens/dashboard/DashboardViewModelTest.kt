@@ -1,5 +1,6 @@
 package com.example.soberflow.ui.screens.dashboard
 
+import com.example.soberflow.util.MainDispatcherRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
@@ -31,6 +32,8 @@ class DashboardViewModelTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private class FakeCounterRepository : CounterRepository {

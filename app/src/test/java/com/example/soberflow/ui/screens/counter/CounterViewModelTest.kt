@@ -1,5 +1,6 @@
 package com.example.soberflow.ui.screens.counter
 
+import com.example.soberflow.util.MainDispatcherRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
@@ -37,6 +38,9 @@ import kotlinx.coroutines.cancelChildren
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CounterViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @get:Rule
     val tempFolder = TemporaryFolder()
