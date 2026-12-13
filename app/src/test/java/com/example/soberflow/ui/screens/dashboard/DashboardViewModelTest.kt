@@ -1,5 +1,6 @@
 package com.example.soberflow.ui.screens.dashboard
 
+import com.example.soberflow.util.MainDispatcherRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
@@ -25,13 +26,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+import kotlinx.coroutines.flow.flowOf
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private val testDispatcher = UnconfinedTestDispatcher()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private class FakeCounterRepository : CounterRepository {
         val countersFlow = MutableStateFlow<List<Counter>>(emptyList())
@@ -47,16 +51,6 @@ class DashboardViewModelTest {
         override fun getRelapsesByCounter(counterId: Long): Flow<List<Relapse>> = relapsesFlow
         override fun getAllRelapses(): Flow<List<Relapse>> = relapsesFlow
         override suspend fun insertRelapse(relapse: Relapse): Long = 1L
-    }
-
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     private fun createPreferencesRepository(scope: CoroutineScope): UserPreferencesRepository {
@@ -96,7 +90,8 @@ class DashboardViewModelTest {
         val viewModel = DashboardViewModel(
             counterRepository = counterRepo,
             relapseRepository = relapseRepo,
-            userPreferencesRepository = prefsRepo
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
         )
 
         val state = viewModel.uiState.first { !it.isLoading }

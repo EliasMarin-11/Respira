@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+import kotlinx.coroutines.flow.Flow
+
 /**
  * ViewModel que gestiona la navegación centrada en el Contador Activo (HU-11).
  * Mantiene un reloj en tiempo real (segundos, minutos, horas, días) y vincula
@@ -41,7 +43,14 @@ class CounterViewModel(
     private val recordRelapseUseCase: RecordRelapseUseCase,
     private val habitRepository: HabitRepository,
     private val relapseRepository: RelapseRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    tickerFlow: Flow<Long> = flow {
+        emit(System.currentTimeMillis())
+        while (currentCoroutineContext().isActive) {
+            delay(1000)
+            emit(System.currentTimeMillis())
+        }
+    }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CounterUiState(isLoading = true))
@@ -49,14 +58,6 @@ class CounterViewModel(
 
     private var habitsJob: Job? = null
     private var relapsesJob: Job? = null
-
-    private val tickerFlow = flow {
-        emit(System.currentTimeMillis())
-        while (currentCoroutineContext().isActive) {
-            delay(1000)
-            emit(System.currentTimeMillis())
-        }
-    }
 
     init {
         viewModelScope.launch {
