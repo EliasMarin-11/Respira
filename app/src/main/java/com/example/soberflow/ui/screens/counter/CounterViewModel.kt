@@ -139,6 +139,22 @@ class CounterViewModel(
         }
     }
 
+    fun addHabitForActiveCounter(title: String) {
+        val activeId = _uiState.value.selectedCounterId ?: return
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            val habitEntity = com.example.soberflow.data.local.entity.HabitEntity(
+                counterId = activeId,
+                title = title.trim(),
+                description = "Hábito de reemplazo de sobriedad",
+                frequencyDays = "1,2,3,4,5,6,7",
+                isCompletedToday = false,
+                streakDays = 0
+            )
+            habitRepository.insertHabit(habitEntity)
+        }
+    }
+
     fun addCounter(
         name: String,
         startDate: Long = System.currentTimeMillis(),
