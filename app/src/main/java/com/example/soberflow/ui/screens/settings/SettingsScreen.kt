@@ -49,11 +49,15 @@ import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.security.BiometricAuthStatus
 import java.util.Locale
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     biometricStatus: BiometricAuthStatus = BiometricAuthStatus.AVAILABLE,
+    onNavigateBack: (() -> Unit)? = null,
     onCurrencySelected: (CurrencySymbol) -> Unit = {},
     onBiometricToggled: (Boolean, BiometricAuthStatus) -> Unit = { _, _ -> },
     onNotificationTimeSelected: (Int, Int) -> Unit = { _, _ -> },
@@ -72,7 +76,17 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes") }
+                title = { Text("Ajustes") },
+                navigationIcon = {
+                    if (onNavigateBack != null) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver"
+                            )
+                        }
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
