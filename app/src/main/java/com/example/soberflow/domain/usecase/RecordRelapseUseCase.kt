@@ -5,7 +5,9 @@ import com.example.soberflow.domain.repository.CounterRepository
 import com.example.soberflow.domain.repository.RelapseRepository
 
 /**
- * Caso de uso para registrar una recaída y reiniciar la fecha de sobriedad del contador.
+ * Caso de uso para registrar una recaída en la base de datos Room.
+ * Mantiene la fecha de inicio original del contador para preservar el historial continuo
+ * y el cálculo del máximo de días sobrios (Mejor Racha).
  */
 class RecordRelapseUseCase(
     private val relapseRepository: RelapseRepository,
@@ -25,7 +27,6 @@ class RecordRelapseUseCase(
         note: String
     ): Long {
 
-        // 1. Crear y guardar el registro de la recaída
         val relapse = Relapse(
             counterId = counterId,
             timestamp = timestamp,
@@ -33,16 +34,6 @@ class RecordRelapseUseCase(
             note = note
         )
 
-        val relapseId = relapseRepository.insertRelapse(relapse)
-
-        // 2. Obtener el contador actual y reiniciar su fecha de inicio al timestamp de la recaída
-        val currentCounter = counterRepository.getCounterById(counterId)
-
-        if (currentCounter != null) {
-            val updatedCounter = currentCounter.copy(startDate = timestamp)
-            counterRepository.updateCounter(updatedCounter)
-        }
-
-        return relapseId
+        return relapseRepository.insertRelapse(relapse)
     }
 }

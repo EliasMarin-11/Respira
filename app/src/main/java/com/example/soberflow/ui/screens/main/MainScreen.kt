@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachMoney
@@ -71,6 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.soberflow.domain.model.Counter
@@ -94,13 +98,26 @@ import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+private data class CalendarDayInfo(
+    val dayNumber: Int,
+    val date: Date,
+    val isToday: Boolean,
+    val isFuture: Boolean,
+    val isBeforeStart: Boolean,
+    val isSober: Boolean,
+    val hasRelapse: Boolean,
+    val relapses: List<Relapse>
+)
+
 /**
- * Contenedor principal refactorizado para HU-14:
- * Integre Scaffold con TopBar interactiva, HorizontalPager de 3 páginas (Inicio, Hábitos, Calendario),
- * BottomNavigationBar sincronizada bidireccionalmente y FAB flotante animado para la pestaña Hábitos.
+ * Contenedor principal refactorizado para HU-14 y HU-15:
+ * Integra Scaffold con TopBar interactiva, HorizontalPager de 3 páginas (Inicio, Hábitos, Calendario),
+ * BottomNavigationBar sincronizada bidireccionalmente, vista de calendario mensual interactiva con grid de 7 columnas,
+ * tarjeta resumen de rachas (Racha Actual y Mejor Racha) y FAB flotante animado para la pestaña Hábitos.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -296,7 +313,10 @@ fun MainScreen(
                             }
                         )
                         2 -> PageCalendario(
+                            activeCounter = activeCounter,
                             relapses = state.relapses,
+                            currentStreakDays = state.currentStreakDays,
+                            bestStreakDays = state.bestStreakDays,
                             onRecordRelapseClick = { showRelapseDialog = true }
                         )
                     }
@@ -608,102 +628,651 @@ private fun PageHabits(
     }
 }
 
+/**
+ * Pestaña de Calendario refactorizada para HU-15:
+ * Integra una cuadrícula de 7 columnas para el mes activo con legibilidad de números alta,
+ * tarjeta de resumen de 2 métricas clave (Racha Actual y Mejor Racha) y modal de detalle.
+ */
 @Composable
 private fun PageCalendario(
+    activeCounter: Counter?,
     relapses: List<Relapse>,
+    currentStreakDays: Long,
+    bestStreakDays: Long,
     onRecordRelapseClick: () -> Unit
 ) {
-    Column(
+    var displayedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
+    var selectedDayDetail by remember { mutableStateOf<CalendarDayInfo?>(null) }
+
+    val todayCal = remember { Calendar.getInstance() }
+    val isCurrentMonthDisplayed = remember(displayedCalendar) {
+        displayedCalendar.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
+                displayedCalendar.get(Calendar.MONTH) == todayCal.get(Calendar.MONTH)
+    }
+
+    val monthYearFormat = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
+    val formattedMonthYear = monthYearFormat.format(displayedCalendar.time).replaceFirstChar {
+        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+    }
+
+    val daysInMonth = remember(displayedCalendar, relapses, activeCounter) {
+        calculateMonthDays(displayedCalendar, activeCounter, relapses)
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 80.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "HISTORIAL DE SOBRIEDAD",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    text = "Calendario de Progreso",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+        }
+
+        item {
+            // Tarjeta Resumen de Rachas (Limpia con únicamente 2 métricas clave)
+            StreaksSummaryCard(
+                currentStreakDays = currentStreakDays,
+                bestStreakDays = bestStreakDays
+            )
+        }
+
+        item {
+            // Componente de Calendario Mensual (HU-15)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, SurfaceBorder),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Cabecera interactiva con navegación de meses (< Mes Año >)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = {
+                                val prev = (displayedCalendar.clone() as Calendar).apply {
+                                    add(Calendar.MONTH, -1)
+                                }
+                                displayedCalendar = prev
+                            },
+                            modifier = Modifier.semantics { contentDescription = "Mes anterior" }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                                tint = PrimaryDeep
+                            )
+                        }
+
+                        Text(
+                            text = formattedMonthYear,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+
+                        IconButton(
+                            onClick = {
+                                if (!isCurrentMonthDisplayed) {
+                                    val next = (displayedCalendar.clone() as Calendar).apply {
+                                        add(Calendar.MONTH, 1)
+                                    }
+                                    displayedCalendar = next
+                                }
+                            },
+                            enabled = !isCurrentMonthDisplayed,
+                            modifier = Modifier.semantics { contentDescription = "Mes siguiente" }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = if (!isCurrentMonthDisplayed) PrimaryDeep else TextSecondary.copy(alpha = 0.3f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Encabezado de los días de la semana (7 columnas: L, M, X, J, V, S, D)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        listOf("L", "M", "X", "J", "V", "S", "D").forEach { dayName ->
+                            Text(
+                                text = dayName,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextSecondary,
+                                modifier = Modifier.width(36.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Cuadrícula de 7 columnas para la distribución mensual
+                    val chunkedDays = daysInMonth.chunked(7)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        chunkedDays.forEach { week ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceAround
+                            ) {
+                                week.forEach { dayInfo ->
+                                    if (dayInfo == null) {
+                                        Spacer(modifier = Modifier.size(36.dp))
+                                    } else {
+                                        CalendarDayCell(
+                                            dayInfo = dayInfo,
+                                            onClick = { selectedDayDetail = dayInfo }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Leyenda de diferenciación visual
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LegendItem(color = EmeraldAccent, label = "Sobrio")
+                        LegendItem(color = StreakOrangeText, label = "Recaída")
+                        LegendItem(color = TextSecondary.copy(alpha = 0.3f), label = "Sin datos")
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Historial de Recaídas (${relapses.size})",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+
+                    Button(
+                        onClick = onRecordRelapseClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryDeep),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Registrar")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (relapses.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "¡Excelente! No hay recaídas registradas para este contador.",
+                            color = TextSecondary,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        items(
+            items = relapses,
+            key = { relapse -> relapse.id }
+        ) { relapse ->
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                RelapseItemCard(relapse = relapse)
+            }
+        }
+    }
+
+    // Modal de Detalle del Día al pulsar
+    selectedDayDetail?.let { dayInfo ->
+        DayDetailDialog(
+            dayInfo = dayInfo,
+            onDismiss = { selectedDayDetail = null }
+        )
+    }
+}
+
+/**
+ * Tarjeta limpia con 2 métricas clave: Racha Actual y Mejor Racha.
+ */
+@Composable
+private fun StreaksSummaryCard(
+    currentStreakDays: Long,
+    bestStreakDays: Long
+) {
+    Card(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, SurfaceBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Racha actual: $currentStreakDays días sobrios consecutivos."
+                    }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("⚡", fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "RACHA ACTUAL",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextSecondary,
+                        letterSpacing = 1.0.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${currentStreakDays}d",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EmeraldAccent
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier
+                    .height(36.dp)
+                    .width(1.dp),
+                color = SurfaceBorder
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Mejor racha histórica: $bestStreakDays días."
+                    }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("🏆", fontSize = 16.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "MEJOR RACHA",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextSecondary,
+                        letterSpacing = 1.0.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${bestStreakDays}d",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryDeep
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDayCell(
+    dayInfo: CalendarDayInfo,
+    onClick: () -> Unit
+) {
+    val bgColor = when {
+        dayInfo.hasRelapse -> StreakPeachBg
+        dayInfo.isSober -> EmeraldAccent
+        else -> Color.Transparent
+    }
+
+    // Legibilidad alta para los números. La diferenciación visual es el círculo.
+    val textColor = when {
+        dayInfo.hasRelapse -> StreakOrangeText
+        dayInfo.isSober -> Color.White
+        else -> TextPrimary
+    }
+
+    val border = if (dayInfo.isToday) {
+        BorderStroke(2.dp, PrimaryDeep)
+    } else if (dayInfo.hasRelapse) {
+        BorderStroke(1.dp, StreakOrangeText)
+    } else null
+
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(bgColor, CircleShape)
+            .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Día ${dayInfo.dayNumber}. ${
+                    when {
+                        dayInfo.hasRelapse -> "Recaída registrada."
+                        dayInfo.isSober -> "Día sobrio completado con éxito."
+                        dayInfo.isFuture -> "Día futuro."
+                        else -> "Sin registro."
+                    }
+                }"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "${dayInfo.dayNumber}",
+            fontSize = 13.sp,
+            fontWeight = if (dayInfo.isToday || dayInfo.isSober) FontWeight.Bold else FontWeight.Normal,
+            color = textColor
+        )
+    }
+}
+
+@Composable
+private fun LegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(color, CircleShape)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = label, fontSize = 11.sp, color = TextSecondary)
+    }
+}
+
+@Composable
+private fun DayDetailDialog(
+    dayInfo: CalendarDayInfo,
+    onDismiss: () -> Unit
+) {
+    val dateFormat = remember { SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale.getDefault()) }
+    val formattedDate = dateFormat.format(dayInfo.date).replaceFirstChar {
+        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
             Text(
-                text = "Historial de Recaídas (${relapses.size})",
+                text = formattedDate,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                when {
+                    dayInfo.hasRelapse -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🔥", fontSize = 20.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Recaída Registrada",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StreakOrangeText
+                            )
+                        }
 
-            Button(
-                onClick = onRecordRelapseClick,
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDeep),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Registrar")
-            }
-        }
+                        Spacer(modifier = Modifier.height(12.dp))
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (relapses.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "¡Excelente! No hay recaídas registradas para este contador.",
-                    color = TextSecondary,
-                    fontSize = 14.sp
-                )
-            }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 80.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(
-                    items = relapses,
-                    key = { relapse -> relapse.id }
-                ) { relapse ->
-                    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
-                    val formattedDate = dateFormat.format(Date(relapse.timestamp))
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, SurfaceBorder)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                        dayInfo.relapses.forEach { relapse ->
+                            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+                            val formattedTime = timeFormat.format(Date(relapse.timestamp))
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = StreakPeachBg)
                             ) {
-                                Text(
-                                    text = formattedDate,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextSecondary
-                                )
-                                Text(
-                                    text = "Detonante: ${relapse.trigger}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = StreakOrangeText
-                                )
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "Hora: $formattedTime - Detonante: ${relapse.trigger}",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = StreakOrangeText
+                                    )
+                                    if (relapse.note.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = relapse.note,
+                                            fontSize = 13.sp,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                }
                             }
+                        }
+                    }
 
-                            if (relapse.note.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
+                    dayInfo.isSober -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🎉", fontSize = 24.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
                                 Text(
-                                    text = relapse.note,
-                                    fontSize = 14.sp,
-                                    color = TextPrimary
+                                    text = "¡Día sobrio completado con éxito!",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldAccent
+                                )
+                                Text(
+                                    text = "Mantienes tu compromiso de sobriedad firmado este día.",
+                                    fontSize = 13.sp,
+                                    color = TextSecondary
                                 )
                             }
                         }
                     }
+
+                    dayInfo.isBeforeStart -> {
+                        Text(
+                            text = "Este día es anterior a la fecha de inicio de tu contador de sobriedad.",
+                            fontSize = 14.sp,
+                            color = TextSecondary
+                        )
+                    }
+
+                    dayInfo.isFuture -> {
+                        Text(
+                            text = "Día futuro aún no alcanzado.",
+                            fontSize = 14.sp,
+                            color = TextSecondary
+                        )
+                    }
+
+                    else -> {
+                        Text(
+                            text = "Día sin registros especiales de sobriedad.",
+                            fontSize = 14.sp,
+                            color = TextSecondary
+                        )
+                    }
                 }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDeep)
+            ) {
+                Text("Cerrar")
+            }
+        }
+    )
+}
+
+private fun calculateMonthDays(
+    displayedCalendar: Calendar,
+    activeCounter: Counter?,
+    relapses: List<Relapse>
+): List<CalendarDayInfo?> {
+    if (activeCounter == null) return emptyList()
+
+    val cal = (displayedCalendar.clone() as Calendar).apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+
+    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val firstDayOfWeek = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+
+    val result = mutableListOf<CalendarDayInfo?>()
+
+    for (i in 0 until firstDayOfWeek) {
+        result.add(null)
+    }
+
+    val todayCal = Calendar.getInstance()
+
+    val earliestStart = (relapses.map { it.timestamp } + activeCounter.startDate).minOrNull()
+        ?: activeCounter.startDate
+
+    for (day in 1..daysInMonth) {
+        val dayStartCal = (cal.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, day)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val dayEndCal = (cal.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, day)
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }
+
+        val isToday = dayStartCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
+                dayStartCal.get(Calendar.DAY_OF_YEAR) == todayCal.get(Calendar.DAY_OF_YEAR)
+
+        val isFuture = dayStartCal.timeInMillis > System.currentTimeMillis()
+
+        val isBeforeStart = dayEndCal.timeInMillis < earliestStart
+
+        val relapsesOnDay = relapses.filter { relapse ->
+            relapse.timestamp in dayStartCal.timeInMillis..dayEndCal.timeInMillis
+        }
+
+        val hasRelapse = relapsesOnDay.isNotEmpty()
+        val isSober = !isBeforeStart && !isFuture && !hasRelapse
+
+        result.add(
+            CalendarDayInfo(
+                dayNumber = day,
+                date = dayStartCal.time,
+                isToday = isToday,
+                isFuture = isFuture,
+                isBeforeStart = isBeforeStart,
+                isSober = isSober,
+                hasRelapse = hasRelapse,
+                relapses = relapsesOnDay
+            )
+        )
+    }
+
+    return result
+}
+
+@Composable
+private fun RelapseItemCard(relapse: Relapse) {
+    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
+    val formattedDate = dateFormat.format(Date(relapse.timestamp))
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, SurfaceBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formattedDate,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary
+                )
+                Text(
+                    text = "Detonante: ${relapse.trigger}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = StreakOrangeText
+                )
+            }
+
+            if (relapse.note.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = relapse.note,
+                    fontSize = 14.sp,
+                    color = TextPrimary
+                )
             }
         }
     }

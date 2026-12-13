@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.soberflow.data.local.entity.TrackingType
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.toDomain
 import com.example.soberflow.domain.repository.CounterRepository
 import com.example.soberflow.domain.repository.HabitRepository
@@ -74,24 +75,33 @@ class CounterViewModel(
                 val activeCounterId = activeCounter?.id
 
                 val activeStats = activeCounter?.let {
-                    calculateSobrietyStatsUseCase(it, currentTimeMillis)
+                    calculateSobrietyStatsUseCase(it, _uiState.value.relapses, currentTimeMillis)
                 }
 
                 val statsMap = countersList.associate { counter ->
-                    counter.id to calculateSobrietyStatsUseCase(counter, currentTimeMillis)
+                    counter.id to calculateSobrietyStatsUseCase(counter, _uiState.value.relapses, currentTimeMillis)
                 }
 
-                Triple(countersList, activeCounter, Triple(activeStats, statsMap, activeCounterId))
+                Triple(countersList, activeCounter, Triple(activeStats, statsMap, Pair(activeCounterId, currentTimeMillis)))
             }.collect { (countersList, activeCounter, statsData) ->
-                val (activeStats, statsMap, activeCounterId) = statsData
+                val (activeStats, statsMap, idAndTime) = statsData
+                val (activeCounterId, currentTimeMillis) = idAndTime
 
                 val previousSelectedId = _uiState.value.selectedCounterId
+                val (currentStreak, bestStreak) = recalculateStreaks(
+                    activeCounter,
+                    _uiState.value.relapses,
+                    currentTimeMillis
+                )
+
                 _uiState.value = _uiState.value.copy(
                     counters = countersList,
                     selectedCounterId = activeCounterId,
                     selectedCounter = activeCounter,
                     activeStats = activeStats,
                     statsMap = statsMap,
+                    currentStreakDays = currentStreak,
+                    bestStreakDays = bestStreak,
                     isLoading = false
                 )
 
@@ -115,11 +125,48 @@ class CounterViewModel(
         relapsesJob?.cancel()
         relapsesJob = viewModelScope.launch {
             relapseRepository.getRelapsesByCounter(counterId).collect { relapsesList ->
+                val (currentStreak, bestStreak) = recalculateStreaks(
+                    _uiState.value.selectedCounter,
+                    relapsesList
+                )
+
                 _uiState.value = _uiState.value.copy(
-                    relapses = relapsesList
+                    relapses = relapsesList,
+                    currentStreakDays = currentStreak,
+                    bestStreakDays = bestStreak
                 )
             }
         }
+    }
+
+    private fun recalculateStreaks(
+        activeCounter: Counter?,
+        relapses: List<Relapse>,
+        currentTimeMillis: Long = System.currentTimeMillis()
+    ): Pair<Long, Long> {
+        if (activeCounter == null) return Pair(0L, 0L)
+
+        val sortedRelapses = relapses.sortedBy { it.timestamp }
+        val earliestStart = (sortedRelapses.map { it.timestamp } + activeCounter.startDate).minOrNull()
+            ?: activeCounter.startDate
+
+        val periods = mutableListOf<Long>()
+        var startMs = earliestStart
+
+        for (relapse in sortedRelapses) {
+            val durationMs = (relapse.timestamp - startMs).coerceAtLeast(0L)
+            val days = durationMs / (1000 * 60 * 60 * 24)
+            periods.add(days)
+            startMs = relapse.timestamp
+        }
+
+        val currentDurationMs = (currentTimeMillis - startMs).coerceAtLeast(0L)
+        val currentDays = currentDurationMs / (1000 * 60 * 60 * 24)
+        periods.add(currentDays)
+
+        val bestDays = periods.maxOrNull() ?: 0L
+
+        return Pair(currentDays, bestDays)
     }
 
     fun selectCounter(counterId: Long) {
