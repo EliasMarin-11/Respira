@@ -7,6 +7,7 @@ data class SettingsUiState(
     val isBiometricEnabled: Boolean = false,
     val notificationHour: Int = 21,
     val notificationMinute: Int = 0,
+    val isDarkThemeEnabled: Boolean? = null,
     val isLoading: Boolean = true,
     val statusMessage: String? = null
 )

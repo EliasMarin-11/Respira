@@ -24,6 +24,7 @@ Encapsula en una única `data class` inmutable toda la información necesaria pa
 | **`isBiometricEnabled`** | `Boolean` | `false` | Indica si el bloqueo por huella al abrir la app está activo. |
 | **`notificationHour`** | `Int` | `21` | Hora programada para el recordatorio diario (formato 24h). |
 | **`notificationMinute`** | `Int` | `0` | Minuto programado para el recordatorio diario. |
+| **`isDarkThemeEnabled`** | `Boolean?` | `null` | `null` sigue el tema del sistema; `true` o `false` guarda la preferencia del usuario. |
 | **`isLoading`** | `Boolean` | `true` | Muestra un indicador de carga mientras DataStore emite el primer valor. |
 | **`statusMessage`** | `String?` | `null` | Mensaje transitorio para mostrar avisos al usuario en un `Snackbar`. |
 
@@ -34,15 +35,19 @@ Encapsula en una única `data class` inmutable toda la información necesaria pa
 * **`onCurrencySelected(currency: CurrencySymbol)`**: Persiste la nueva divisa en DataStore dentro de `viewModelScope`.
 * **`onBiometricToggled(enabled: Boolean, biometricStatus: BiometricAuthStatus)`**: Si el usuario intenta activar la huella pero el estado no es `AVAILABLE`, impide la activación y publica un mensaje descriptivo según la causa (`NOT_ENROLLED`, `NO_HARDWARE` o no disponible). Si es válido (o si se desactiva), actualiza DataStore.
 * **`onNotificationTimeSelected(hour: Int, minute: Int)`**: Guarda la nueva hora en DataStore capturando posibles `IllegalArgumentException` para informar al usuario en caso de valores fuera de rango.
+* **`onDarkThemeToggled(enabled: Boolean)`**: Persiste la apariencia elegida; mientras no haya una selección, la aplicación respeta el tema del sistema.
 * **`onStatusMessageShown()`**: Limpia `_statusMessage` tras mostrarse el `Snackbar` para evitar repeticiones al rotar la pantalla.
 
 ## 3. Interfaz Material 3 y Accesibilidad (`SettingsScreen.kt`)
 
-Construida sobre un `Scaffold` con `TopAppBar` ("Ajustes") y `SnackbarHost`, la interfaz organiza las preferencias en tres secciones separadas por `HorizontalDivider`:
+Construida sobre un `Scaffold` con `TopAppBar` ("Ajustes") y `SnackbarHost`, la interfaz presenta las opciones en tarjetas con iconografía esmeralda, jerarquía tipográfica y controles de Material 3:
 
-1. **General (Moneda principal)**: Muestra la descripción del ajuste y una fila de `FilterChip` generados dinámicamente desde `CurrencySymbol.entries` (por ejemplo, `EUR (€)`, `USD ($)`, `GBP (£)`).
-2. **Seguridad (Desbloqueo biométrico)**: Fila interactiva con icono `Icons.Default.Fingerprint`, título, subtítulo explicativo y un `Switch` conectado a la validación de `BiometricAuthStatus`.
-3. **Notificaciones (Recordatorio diario)**: Muestra la hora actual formateada en `HH:mm` y, al pulsar, despliega un `AlertDialog` con el selector nativo `TimePicker` de Material 3 configurado en formato 24 horas (`is24Hour = true`).
+1. **Seguridad biométrica**: Interruptor de desbloqueo por huella conectado a la validación de `BiometricAuthStatus`.
+2. **Notificaciones**: Hora del recordatorio diario en formato `HH:mm`; al pulsar se despliega un `AlertDialog` con `TimePicker` de 24 horas.
+3. **Preferencias visuales**: Interruptor persistente de modo oscuro (con tema del sistema como valor inicial) y `FilterChip` de moneda.
+4. **Copia de seguridad**: Informa de la copia de datos gestionada por la función de backup de Android, habilitada en el manifiesto.
+
+Los `Switch` de Material 3 mantienen su animación nativa, y los controles conservan áreas táctiles de al menos 48 dp.
 
 ### Cumplimiento WCAG 2.1 AA y Previsualización
 
@@ -68,11 +73,12 @@ Implementadas con **JUnit 4**, `kotlinx-coroutines-test` (`UnconfinedTestDispatc
 3. **Activación y desactivación biométrica**: Valida el ciclo completo de encendido y apagado cuando `BiometricAuthStatus.AVAILABLE`.
 4. **Bloqueo ante sensor no disponible**: Comprueba que con `NOT_ENROLLED` no se activa la preferencia, se emite el mensaje de aviso esperado y `onStatusMessageShown()` lo limpia.
 5. **Hora de notificación**: Verifica que `onNotificationTimeSelected(8, 30)` refleja la nueva hora en el estado y la persiste en disco.
+6. **Tema oscuro**: Comprueba que la preferencia actualiza el estado y queda guardada en DataStore.
 
 ### 5.2. Validación Funcional en Emulador
 
 Probado de extremo a extremo en el emulador de Android Studio:
-* Los cambios de moneda y hora de recordatorio persisten tras cerrar y reiniciar la aplicación.
+* Los cambios de moneda, tema y hora de recordatorio persisten tras cerrar y reiniciar la aplicación.
 * Al activar el interruptor de **Desbloqueo biométrico**, reiniciar la app dispara automáticamente `BiometricLockScreen` y el diálogo nativo de huella; al desactivarlo, la app vuelve a entrar directamente.
 
 ## 6. Resumen de Responsabilidades y Arquitectura
@@ -83,7 +89,7 @@ Probado de extremo a extremo en el emulador de Android Studio:
 | **ViewModel** | `ui/screens/settings/SettingsViewModel.kt` | Presentación | Conecta DataStore con la UI y valida la disponibilidad biométrica. |
 | **Pantalla de Ajustes** | `ui/screens/settings/SettingsScreen.kt` | UI (Compose M3) | Renderiza las secciones de ajustes, `TimePicker`, `Snackbar` y accesibilidad. |
 | **Actividad Principal** | `MainActivity.kt` | Entrada | Conecta `SettingsScreen` dentro del estado `Unlocked` del `BiometricGate`. |
-| **Tests Unitarios** | `test/.../SettingsViewModelTest.kt` | Calidad / CI | Verifica los 5 flujos de estado y persistencia real en JVM local. |
+| **Tests Unitarios** | `test/.../SettingsViewModelTest.kt` | Calidad / CI | Verifica los 6 flujos de estado y persistencia real en JVM local. |
 
 ### Conclusión
 

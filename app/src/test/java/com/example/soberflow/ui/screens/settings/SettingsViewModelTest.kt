@@ -66,6 +66,7 @@ class SettingsViewModelTest {
         assertFalse(state.isBiometricEnabled)
         assertEquals(21, state.notificationHour)
         assertEquals(0, state.notificationMinute)
+        assertNull(state.isDarkThemeEnabled)
         assertNull(state.statusMessage)
     }
 
@@ -137,5 +138,20 @@ class SettingsViewModelTest {
         val persistedPrefs = repository.userPreferencesFlow.first()
         assertEquals(8, persistedPrefs.notificationHour)
         assertEquals(30, persistedPrefs.notificationMinute)
+    }
+
+    @Test
+    fun togglingDarkThemeUpdatesUiStateAndPersistsToDataStore() = runTest {
+        val repository = createRepository(backgroundScope)
+        val viewModel = SettingsViewModel(repository)
+        awaitLoadedState(viewModel)
+
+        viewModel.onDarkThemeToggled(true)
+
+        val updatedState = viewModel.uiState.first { it.isDarkThemeEnabled == true }
+        assertEquals(true, updatedState.isDarkThemeEnabled)
+
+        val persistedPrefs = repository.userPreferencesFlow.first()
+        assertEquals(true, persistedPrefs.isDarkThemeEnabled)
     }
 }

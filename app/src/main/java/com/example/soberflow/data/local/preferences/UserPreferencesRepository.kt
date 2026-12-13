@@ -23,6 +23,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val BIOMETRIC_ENABLED_KEY = booleanPreferencesKey("biometric_enabled")
         val NOTIFICATION_HOUR_KEY = intPreferencesKey("notification_hour")
         val NOTIFICATION_MINUTE_KEY = intPreferencesKey("notification_minute")
+        val DARK_THEME_ENABLED_KEY = booleanPreferencesKey("dark_theme_enabled")
         val IS_FIRST_LAUNCH_KEY = booleanPreferencesKey("is_first_launch")
         val SELECTED_COUNTER_ID_KEY = androidx.datastore.preferences.core.longPreferencesKey("selected_counter_id")
     }
@@ -41,6 +42,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
             val isBiometricEnabled = preferences[BIOMETRIC_ENABLED_KEY] ?: false
             val notificationHour = preferences[NOTIFICATION_HOUR_KEY] ?: 21
             val notificationMinute = preferences[NOTIFICATION_MINUTE_KEY] ?: 0
+            val isDarkThemeEnabled = preferences[DARK_THEME_ENABLED_KEY]
             val isFirstLaunch = preferences[IS_FIRST_LAUNCH_KEY] ?: true
             val selectedCounterId = preferences[SELECTED_COUNTER_ID_KEY]
 
@@ -49,6 +51,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 isBiometricEnabled = isBiometricEnabled,
                 notificationHour = notificationHour,
                 notificationMinute = notificationMinute,
+                isDarkThemeEnabled = isDarkThemeEnabled,
                 isFirstLaunch = isFirstLaunch,
                 selectedCounterId = selectedCounterId
             )
@@ -72,6 +75,12 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { preferences ->
             preferences[NOTIFICATION_HOUR_KEY] = hour
             preferences[NOTIFICATION_MINUTE_KEY] = minute
+        }
+    }
+
+    suspend fun updateDarkThemeEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[DARK_THEME_ENABLED_KEY] = enabled
         }
     }
 

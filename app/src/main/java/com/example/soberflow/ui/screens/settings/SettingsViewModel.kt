@@ -28,6 +28,7 @@ class SettingsViewModel(
             isBiometricEnabled = userPreferences.isBiometricEnabled,
             notificationHour = userPreferences.notificationHour,
             notificationMinute = userPreferences.notificationMinute,
+            isDarkThemeEnabled = userPreferences.isDarkThemeEnabled,
             isLoading = false,
             statusMessage = statusMessage
         )
@@ -65,6 +66,12 @@ class SettingsViewModel(
             } catch (e: IllegalArgumentException) {
                 _statusMessage.value = e.message ?: "Hora o minuto no válido."
             }
+        }
+    }
+
+    fun onDarkThemeToggled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updateDarkThemeEnabled(enabled)
         }
     }
 
