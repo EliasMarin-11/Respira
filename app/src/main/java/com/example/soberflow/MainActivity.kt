@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -69,7 +70,14 @@ class MainActivity : FragmentActivity() {
         val habitRepository = HabitRepositoryImpl(database.habitDao())
 
         setContent {
-            MyApplicationCloneTheme {
+            val soberFlowApp = application as? SoberFlowApp
+                ?: error("SoberFlowApp no está configurado en AndroidManifest.xml")
+            val userPreferences by soberFlowApp.userPreferencesRepository.userPreferencesFlow
+                .collectAsState(initial = null)
+
+            MyApplicationCloneTheme(
+                darkTheme = userPreferences?.isDarkThemeEnabled ?: isSystemInDarkTheme()
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -83,13 +91,6 @@ class MainActivity : FragmentActivity() {
                             }
                         )
                     } else {
-                        // Aquí continúa tu lógica actual: Onboarding / Biometría / AppNavigation
-                        val soberFlowApp = application as? SoberFlowApp
-                            ?: error("SoberFlowApp no está configurado en AndroidManifest.xml")
-
-                        val userPreferences by soberFlowApp.userPreferencesRepository.userPreferencesFlow
-                            .collectAsState(initial = null)
-
                         val prefs = userPreferences
                         if (prefs == null) {
                             Box(
