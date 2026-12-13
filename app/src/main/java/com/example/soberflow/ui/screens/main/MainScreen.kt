@@ -304,7 +304,7 @@ fun MainScreen(
             }
         }
 
-        // Diálogo para Añadir/Editar Contador
+        // Diálogo para Añadir/Editar Contador (HU-17)
         if (showAddEditCounterDialog) {
             AddEditCounterDialog(
                 counterToEdit = counterToEdit,
@@ -312,7 +312,7 @@ fun MainScreen(
                     showAddEditCounterDialog = false
                     counterToEdit = null
                 },
-                onConfirm = { name, cost, minutes, trackingType ->
+                onConfirm = { name, cost, minutes, trackingType, startDate ->
                     val editing = counterToEdit
                     if (editing != null) {
                         counterViewModel.updateCounter(
@@ -320,12 +320,14 @@ fun MainScreen(
                                 name = name,
                                 monthlyCost = cost,
                                 dailyMinutes = minutes,
-                                trackingType = trackingType
+                                trackingType = trackingType,
+                                startDate = startDate
                             )
                         )
                     } else {
                         counterViewModel.addCounter(
                             name = name,
+                            startDate = startDate,
                             monthlyCost = cost,
                             dailyMinutes = minutes,
                             trackingType = trackingType
