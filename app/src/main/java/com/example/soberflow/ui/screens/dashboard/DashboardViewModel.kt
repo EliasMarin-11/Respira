@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import java.util.Locale
 
+import kotlinx.coroutines.flow.Flow
+
 /**
  * ViewModel reactivo para la pantalla Dashboard (HU-04).
  * Escucha las emisiones de CounterRepository, RelapseRepository y UserPreferencesRepository
@@ -26,16 +28,15 @@ class DashboardViewModel(
     counterRepository: CounterRepository,
     relapseRepository: RelapseRepository,
     userPreferencesRepository: UserPreferencesRepository,
-    private val calculateSobrietyStatsUseCase: CalculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase()
-) : ViewModel() {
-
-    private val tickerFlow = flow {
+    private val calculateSobrietyStatsUseCase: CalculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase(),
+    tickerFlow: Flow<Long> = flow {
         emit(System.currentTimeMillis())
         while (currentCoroutineContext().isActive) {
             delay(1000)
             emit(System.currentTimeMillis())
         }
     }
+) : ViewModel() {
 
     val uiState: StateFlow<DashboardUiState> = combine(
         counterRepository.getAllCounters(),

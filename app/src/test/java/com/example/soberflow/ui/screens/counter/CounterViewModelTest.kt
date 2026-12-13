@@ -1,6 +1,5 @@
 package com.example.soberflow.ui.screens.counter
 
-import com.example.soberflow.util.MainDispatcherRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
@@ -15,26 +14,20 @@ import com.example.soberflow.domain.usecase.DeleteCounterUseCase
 import com.example.soberflow.domain.usecase.GetCountersUseCase
 import com.example.soberflow.domain.usecase.RecordRelapseUseCase
 import com.example.soberflow.domain.usecase.UpdateCounterUseCase
+import com.example.soberflow.util.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-
-import kotlinx.coroutines.cancelChildren
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CounterViewModelTest {
@@ -44,8 +37,6 @@ class CounterViewModelTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
-
-    private val testDispatcher = UnconfinedTestDispatcher()
 
     private class FakeCounterRepository : CounterRepository {
         val countersFlow = MutableStateFlow<List<Counter>>(emptyList())
@@ -79,17 +70,6 @@ class CounterViewModelTest {
         override suspend fun insertRelapse(relapse: Relapse): Long = 1L
     }
 
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        testDispatcher.cancelChildren()
-        Dispatchers.resetMain()
-    }
-
     private fun createPreferencesRepository(scope: CoroutineScope): UserPreferencesRepository {
         val testFile = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(
@@ -111,6 +91,8 @@ class CounterViewModelTest {
             Counter(id = 2, name = "Tabaco", startDate = System.currentTimeMillis() - 86400000)
         )
 
+        val now = System.currentTimeMillis()
+
         val viewModel = CounterViewModel(
             getCountersUseCase = GetCountersUseCase(counterRepo),
             addCounterUseCase = AddCounterUseCase(counterRepo),
@@ -120,7 +102,8 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
-            userPreferencesRepository = prefsRepo
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
         )
 
         val state = viewModel.uiState.first { !it.isLoading }
@@ -144,6 +127,8 @@ class CounterViewModelTest {
             Counter(id = 2, name = "Tabaco", startDate = System.currentTimeMillis())
         )
 
+        val now = System.currentTimeMillis()
+
         val viewModel = CounterViewModel(
             getCountersUseCase = GetCountersUseCase(counterRepo),
             addCounterUseCase = AddCounterUseCase(counterRepo),
@@ -153,7 +138,8 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
-            userPreferencesRepository = prefsRepo
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
         )
 
         viewModel.uiState.first { !it.isLoading }
@@ -162,7 +148,6 @@ class CounterViewModelTest {
 
         val updatedState = viewModel.uiState.first { it.selectedCounterId == 2L }
         assertEquals("Tabaco", updatedState.selectedCounter?.name)
-        testScheduler.advanceUntilIdle()
     }
 
     @Test
@@ -172,6 +157,8 @@ class CounterViewModelTest {
         val relapseRepo = FakeRelapseRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
+        val now = System.currentTimeMillis()
+
         val viewModel = CounterViewModel(
             getCountersUseCase = GetCountersUseCase(counterRepo),
             addCounterUseCase = AddCounterUseCase(counterRepo),
@@ -181,7 +168,8 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
-            userPreferencesRepository = prefsRepo
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
         )
 
         viewModel.selectTab(1)
