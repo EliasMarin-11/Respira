@@ -97,7 +97,7 @@ class DashboardViewModelTest {
         val state = viewModel.uiState.first { !it.isLoading }
 
         assertFalse(state.isLoading)
-        assertEquals(10, state.totalSobrietyDays)
+        assertEquals(1, state.totalSobrietyDays)
         assertEquals(1, state.totalRelapses)
         assertEquals(10, state.totalRecoveredHours) // 10 days * 60 min = 600 min -> 10 hrs
         val expectedSavings = String.format(java.util.Locale.getDefault(), "$%.2f", 100.0)

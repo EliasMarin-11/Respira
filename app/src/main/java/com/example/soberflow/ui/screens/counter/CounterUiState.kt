@@ -6,7 +6,7 @@ import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
 
 /**
- * Estado inmutable de la UI para la navegación centrada en Contador Activo (HU-11).
+ * Estado inmutable de la UI para la navegación centrada en Contador Activo (HU-11 y HU-15).
  *
  * @property counters Lista de todos los contadores disponibles para el selector.
  * @property selectedCounterId ID del contador activo actualmente seleccionado.
@@ -14,7 +14,9 @@ import com.example.soberflow.domain.model.SobrietyStats
  * @property activeStats Estadísticas y reloj de sobriedad en tiempo real del contador activo.
  * @property habits Lista de hábitos de reemplazo asociados al contador activo.
  * @property relapses Historial de recaídas registradas para el contador activo.
- * @property selectedTab Índice de la pestaña activa (0: Principal, 1: Hábitos, 2: Recaídas).
+ * @property currentStreakDays Días sobrios transcurridos en la racha activa actual.
+ * @property bestStreakDays Máximo histórico de días sobrios alcanzado en este contador.
+ * @property selectedTab Índice de la pestaña activa (0: Principal, 1: Hábitos, 2: Calendario).
  * @property isLoading Indica si el estado inicial está en proceso de carga.
  */
 data class CounterUiState(
@@ -24,6 +26,8 @@ data class CounterUiState(
     val activeStats: SobrietyStats? = null,
     val habits: List<Habit> = emptyList(),
     val relapses: List<Relapse> = emptyList(),
+    val currentStreakDays: Long = 0L,
+    val bestStreakDays: Long = 0L,
     val selectedTab: Int = 0,
     val isLoading: Boolean = false,
     val statsMap: Map<Long, SobrietyStats> = emptyMap()

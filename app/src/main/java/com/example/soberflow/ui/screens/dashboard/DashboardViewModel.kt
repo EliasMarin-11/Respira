@@ -49,7 +49,7 @@ class DashboardViewModel(
         var totalMinutesSaved = 0L
 
         for (counter in counters) {
-            val stats = calculateSobrietyStatsUseCase(counter, currentTimeMillis)
+            val stats = calculateSobrietyStatsUseCase(counter, relapses, currentTimeMillis)
             totalDays += stats.timeElapsed.days
             totalMoneySaved += stats.totalMoneySaved
             totalMinutesSaved += stats.totalMinutesSaved
