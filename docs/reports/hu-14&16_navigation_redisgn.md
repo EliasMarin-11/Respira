@@ -307,7 +307,7 @@ fun MainScreen(
 
 ---
 
-## 3. Barra Inferior de Navegación Refactorizada (`BottomNavigationBar.kt`)
+## 3. Barra Inferior de Navegación Refactorizada (`../../../../Downloads/BottomNavigationBar.kt`)
 
 La `BottomNavigationBar` se ha simplificado a 3 pestañas fijas de alta prioridad, eliminando la antigua pestaña de Ajustes de la barra inferior para mejorar la claridad visual y evitar la saturación de opciones.
 
@@ -382,11 +382,11 @@ fun BottomNavigationBar(
 
 ---
 
-## 4. Enrutamiento y Navegación a Pantallas Secundarias (`AppNavigation.kt` & `SettingsScreen.kt`)
+## 4. Enrutamiento y Navegación a Pantallas Secundarias (`../../../../Downloads/AppNavigation.kt` & `SettingsScreen.kt`)
 
 Para cumplir con la **HU-16**, la pantalla de **Ajustes (`SettingsScreen`)** se ha desvinculado de la barra inferior y se ha configurado como una ruta dedicada dentro del grafo de navegación `NavHost`.
 
-### 4.1. Enrutamiento en `AppNavigation.kt`
+### 4.1. Enrutamiento en `../../../../Downloads/AppNavigation.kt`
 Al pulsar el icono de engranaje (⚙️) en la `TopAppBar`, la app ejecuta `navController.navigate(Screen.Settings.route)`. La pantalla de Ajustes incluye un icono de retroceso (`←`) en su propia barra superior que llama a `navController.popBackStack()`.
 
 ```kotlin
