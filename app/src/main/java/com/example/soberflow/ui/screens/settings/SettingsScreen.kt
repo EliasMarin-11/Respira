@@ -123,19 +123,6 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Personaliza tu experiencia",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Administra tu seguridad, recordatorios y apariencia.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
                 SettingsGroupCard(
                     title = "Seguridad biométrica",
                     icon = Icons.Default.Fingerprint
@@ -172,11 +159,7 @@ fun SettingsScreen(
                             .semantics(mergeDescendants = true) { },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.AccessTime,
-                            contentDescription = null,
-                            tint = EmeraldAccent
-                        )
+                        SettingsIconBadge(icon = Icons.Default.AccessTime)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -223,11 +206,7 @@ fun SettingsScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.MonetizationOn,
-                                contentDescription = null,
-                                tint = EmeraldAccent
-                            )
+                            SettingsIconBadge(icon = Icons.Default.MonetizationOn)
                             Column(
                                 modifier = Modifier.padding(start = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -271,11 +250,7 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            tint = EmeraldAccent
-                        )
+                        SettingsIconBadge(icon = Icons.Default.CloudDone)
                         Column(
                             modifier = Modifier.padding(start = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -329,7 +304,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsGroupCard(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     content: @Composable () -> Unit
 ) {
     Card(
@@ -347,22 +322,7 @@ private fun SettingsGroupCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = EmeraldAccent,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                SettingsIconBadge(icon = icon)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
@@ -372,6 +332,26 @@ private fun SettingsGroupCard(
             }
             content()
         }
+    }
+}
+
+@Composable
+private fun SettingsIconBadge(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .background(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = EmeraldAccent,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -392,12 +372,12 @@ private fun SettingsSwitchRow(
             .semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = EmeraldAccent
-        )
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        SettingsIconBadge(icon = icon)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp, end = 12.dp)
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
