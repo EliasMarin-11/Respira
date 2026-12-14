@@ -246,7 +246,13 @@ class CounterViewModel(
 
     fun updateCounter(counter: Counter) {
         viewModelScope.launch {
-            updateCounterUseCase(counter)
+            val existing = _uiState.value.counters.find { it.id == counter.id }
+            val finalCounter = if (existing != null) {
+                counter.copy(name = existing.name)
+            } else {
+                counter
+            }
+            updateCounterUseCase(finalCounter)
         }
     }
 

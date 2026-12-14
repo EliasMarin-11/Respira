@@ -20,10 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
@@ -72,10 +72,8 @@ import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
+import com.example.soberflow.util.DateUtils
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 private data class ViceCategoryOption(
     val id: String,
@@ -85,8 +83,9 @@ private data class ViceCategoryOption(
 )
 
 /**
- * Asistente visual con tarjetas para alta y edición de contadores/vicios (HU-17 / HU-19 / Issue #65).
- * Flujo guiado en 3 pasos: Categoría/Preajuste -> Fecha/Hora -> Métricas Estimadas.
+ * Asistente visual con tarjetas para alta y edición de contadores/vicios (HU-17 / HU-19 / HU-25).
+ * En creación: 3 pasos (Categoría -> Fecha/Hora -> Métricas).
+ * En edición: 2 pasos (Fecha/Hora -> Métricas), omitiendo el motivo por inmutabilidad.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +102,7 @@ fun AddEditCounterDialog(
     modifier: Modifier = Modifier
 ) {
     val isEditing = counterToEdit != null
+    val totalSteps = if (isEditing) 2 else 3
     var currentStep by remember { mutableIntStateOf(0) }
 
     val viceCategories = remember {
@@ -152,11 +152,15 @@ fun AddEditCounterDialog(
     val scrollState = rememberScrollState()
 
     val getEffectiveName = {
-        val selectedOption = viceCategories.find { it.id == selectedCategoryId }
-        if (selectedOption != null && selectedOption.id != "custom") {
-            selectedOption.title
+        if (counterToEdit != null) {
+            counterToEdit.name
         } else {
-            customName.trim()
+            val selectedOption = viceCategories.find { it.id == selectedCategoryId }
+            if (selectedOption != null && selectedOption.id != "custom") {
+                selectedOption.title
+            } else {
+                customName.trim()
+            }
         }
     }
 
@@ -170,8 +174,8 @@ fun AddEditCounterDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isEditing) "Editar Contador" else "Nuevo Contador",
-                        fontSize = 20.sp,
+                        text = if (counterToEdit != null) "Editar · ${counterToEdit.name}" else "Nuevo Contador",
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
@@ -179,7 +183,7 @@ fun AddEditCounterDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Paso ${currentStep + 1} de 3",
+                            text = "Paso ${currentStep + 1} de $totalSteps",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = EmeraldAccent
@@ -201,7 +205,7 @@ fun AddEditCounterDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 LinearProgressIndicator(
-                    progress = { (currentStep + 1) / 3f },
+                    progress = { (currentStep + 1) / totalSteps.toFloat() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp),
@@ -216,38 +220,56 @@ fun AddEditCounterDialog(
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
             ) {
-                when (currentStep) {
-                    0 -> StepCategorySelection(
-                        categories = viceCategories,
-                        selectedCategoryId = selectedCategoryId,
-                        customName = customName,
-                        isError = isNameError,
-                        onCategorySelected = { cat ->
-                            selectedCategoryId = cat.id
-                            if (cat.id != "custom") {
-                                customName = ""
+                if (isEditing) {
+                    when (currentStep) {
+                        0 -> StepDateTimeSelection(
+                            selectedTimestamp = selectedTimestamp,
+                            onSetNowClick = { selectedTimestamp = System.currentTimeMillis() },
+                            onOpenDatePicker = { showDatePicker = true },
+                            onOpenTimePicker = { showTimePicker = true }
+                        )
+
+                        1 -> StepMetrics(
+                            monthlyCostStr = monthlyCostStr,
+                            dailyMinutesStr = dailyMinutesStr,
+                            onMonthlyCostChanged = { monthlyCostStr = it },
+                            onDailyMinutesChanged = { dailyMinutesStr = it }
+                        )
+                    }
+                } else {
+                    when (currentStep) {
+                        0 -> StepCategorySelection(
+                            categories = viceCategories,
+                            selectedCategoryId = selectedCategoryId,
+                            customName = customName,
+                            isError = isNameError,
+                            onCategorySelected = { cat ->
+                                selectedCategoryId = cat.id
+                                if (cat.id != "custom") {
+                                    customName = ""
+                                }
+                                if (isNameError) isNameError = false
+                            },
+                            onCustomNameChanged = {
+                                customName = it
+                                if (isNameError && it.isNotBlank()) isNameError = false
                             }
-                            if (isNameError) isNameError = false
-                        },
-                        onCustomNameChanged = {
-                            customName = it
-                            if (isNameError && it.isNotBlank()) isNameError = false
-                        }
-                    )
+                        )
 
-                    1 -> StepDateTimeSelection(
-                        selectedTimestamp = selectedTimestamp,
-                        onSetNowClick = { selectedTimestamp = System.currentTimeMillis() },
-                        onOpenDatePicker = { showDatePicker = true },
-                        onOpenTimePicker = { showTimePicker = true }
-                    )
+                        1 -> StepDateTimeSelection(
+                            selectedTimestamp = selectedTimestamp,
+                            onSetNowClick = { selectedTimestamp = System.currentTimeMillis() },
+                            onOpenDatePicker = { showDatePicker = true },
+                            onOpenTimePicker = { showTimePicker = true }
+                        )
 
-                    2 -> StepMetrics(
-                        monthlyCostStr = monthlyCostStr,
-                        dailyMinutesStr = dailyMinutesStr,
-                        onMonthlyCostChanged = { monthlyCostStr = it },
-                        onDailyMinutesChanged = { dailyMinutesStr = it }
-                    )
+                        2 -> StepMetrics(
+                            monthlyCostStr = monthlyCostStr,
+                            dailyMinutesStr = dailyMinutesStr,
+                            onMonthlyCostChanged = { monthlyCostStr = it },
+                            onDailyMinutesChanged = { dailyMinutesStr = it }
+                        )
+                    }
                 }
             }
         },
@@ -275,11 +297,11 @@ fun AddEditCounterDialog(
                     }
                 }
 
-                if (currentStep < 2) {
+                if (currentStep < totalSteps - 1) {
                     Button(
                         onClick = {
                             val name = getEffectiveName()
-                            if (selectedCategoryId == "custom" && name.isBlank()) {
+                            if (!isEditing && currentStep == 0 && selectedCategoryId == "custom" && name.isBlank()) {
                                 isNameError = true
                             } else {
                                 isNameError = false
@@ -302,7 +324,7 @@ fun AddEditCounterDialog(
                     Button(
                         onClick = {
                             val name = getEffectiveName()
-                            if (selectedCategoryId == "custom" && name.isBlank()) {
+                            if (!isEditing && selectedCategoryId == "custom" && name.isBlank()) {
                                 currentStep = 0
                                 isNameError = true
                             } else {
@@ -516,11 +538,8 @@ private fun StepDateTimeSelection(
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale.getDefault()) }
-    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-
-    val dateStr = dateFormat.format(Date(selectedTimestamp))
-    val timeStr = timeFormat.format(Date(selectedTimestamp))
+    val dateStr = DateUtils.formatFullDateEs(selectedTimestamp)
+    val timeStr = DateUtils.formatTimeEs(selectedTimestamp)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
