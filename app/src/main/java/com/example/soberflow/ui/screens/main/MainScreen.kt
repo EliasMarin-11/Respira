@@ -83,12 +83,14 @@ import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
+import com.example.soberflow.domain.model.WeeklyHabitSummary
 import com.example.soberflow.ui.components.AddEditCounterDialog
 import com.example.soberflow.ui.components.BottomNavigationBar
 import com.example.soberflow.ui.components.EmptyStateLock
 import com.example.soberflow.ui.components.HabitItem
 import com.example.soberflow.ui.components.HabitProgressBar
 import com.example.soberflow.ui.components.RecordRelapseDialog
+import com.example.soberflow.ui.components.WeeklyHabitsCard
 import com.example.soberflow.ui.screens.counter.CounterViewModel
 import com.example.soberflow.ui.theme.BackgroundLight
 import com.example.soberflow.ui.theme.EmeraldAccent
@@ -303,6 +305,12 @@ fun MainScreen(
                                 PageInicio(
                                     activeCounter = activeCounter,
                                     stats = state.activeStats,
+                                    weeklyHabitSummary = state.weeklyHabitSummary,
+                                    onWeeklyCardClick = {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(1)
+                                        }
+                                    },
                                     onRecordRelapseClick = { showRelapseDialog = true },
                                     onEditClick = {
                                         counterToEdit = activeCounter
@@ -483,6 +491,8 @@ fun MainScreen(
 private fun PageInicio(
     activeCounter: Counter,
     stats: SobrietyStats?,
+    weeklyHabitSummary: WeeklyHabitSummary,
+    onWeeklyCardClick: () -> Unit,
     onRecordRelapseClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -595,6 +605,13 @@ private fun PageInicio(
                     }
                 }
             }
+        }
+
+        item {
+            WeeklyHabitsCard(
+                summary = weeklyHabitSummary,
+                onClickCard = onWeeklyCardClick
+            )
         }
 
         item {

@@ -4,6 +4,7 @@ import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
+import com.example.soberflow.domain.model.WeeklyHabitSummary
 
 /**
  * Estado inmutable de la UI para la navegación centrada en Contador Activo (HU-11 y HU-15).
@@ -18,6 +19,7 @@ import com.example.soberflow.domain.model.SobrietyStats
  * @property bestStreakDays Máximo histórico de días sobrios alcanzado en este contador.
  * @property selectedTab Índice de la pestaña activa (0: Principal, 1: Hábitos, 2: Calendario).
  * @property isLoading Indica si el estado inicial está en proceso de carga.
+ * @property weeklyHabitSummary Resumen de hábitos de la semana actual y racha acumulada.
  */
 data class CounterUiState(
     val counters: List<Counter> = emptyList(),
@@ -30,5 +32,6 @@ data class CounterUiState(
     val bestStreakDays: Long = 0L,
     val selectedTab: Int = 0,
     val isLoading: Boolean = false,
-    val statsMap: Map<Long, SobrietyStats> = emptyMap()
+    val statsMap: Map<Long, SobrietyStats> = emptyMap(),
+    val weeklyHabitSummary: WeeklyHabitSummary = WeeklyHabitSummary()
 )

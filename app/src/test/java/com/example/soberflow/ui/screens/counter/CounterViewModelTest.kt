@@ -2,6 +2,7 @@ package com.example.soberflow.ui.screens.counter
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
+import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Relapse
@@ -57,10 +58,13 @@ class CounterViewModelTest {
 
     private class FakeHabitRepository : HabitRepository {
         val habitsFlow = MutableStateFlow<List<HabitEntity>>(emptyList())
+        val logsFlow = MutableStateFlow<List<HabitLogEntity>>(emptyList())
         val deletedHabitIds = mutableListOf<Long>()
         override fun getAllHabits(): Flow<List<HabitEntity>> = habitsFlow
         override fun getHabitsByCounter(counterId: Long): Flow<List<HabitEntity>> = habitsFlow
-        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean) {}
+        override fun getHabitLogsByCounter(counterId: Long): Flow<List<HabitLogEntity>> = logsFlow
+        override fun getAllHabitLogs(): Flow<List<HabitLogEntity>> = logsFlow
+        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean, dateEpochDay: Long) {}
         override suspend fun insertHabit(habit: HabitEntity): Long = 1L
         override suspend fun deleteHabit(habitId: Long) {
             deletedHabitIds.add(habitId)

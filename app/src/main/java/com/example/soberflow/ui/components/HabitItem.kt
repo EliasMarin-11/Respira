@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.sp
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MintaContainer
-import com.example.soberflow.ui.theme.StreakOrangeText
-import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
@@ -156,20 +154,6 @@ fun HabitItem(
                         color = TextSecondary
                     )
                 }
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(StreakPeachBg)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "🔥 ${habit.streakDays}d",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = StreakOrangeText
-                )
             }
 
             if (onDeleteClick != null) {
