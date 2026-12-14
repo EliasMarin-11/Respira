@@ -86,11 +86,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.soberflow.domain.model.CalendarDayInfo
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
 import com.example.soberflow.domain.model.WeeklyHabitSummary
+import com.example.soberflow.domain.util.CalendarMonthUtils
 import com.example.soberflow.ui.components.AddEditCounterDialog
 import com.example.soberflow.ui.components.SoberFlowTextField
 import com.example.soberflow.ui.components.BottomNavigationBar
@@ -98,6 +100,7 @@ import com.example.soberflow.ui.components.EmptyStateLock
 import com.example.soberflow.ui.components.HabitItem
 import com.example.soberflow.ui.components.HabitProgressBar
 import com.example.soberflow.ui.components.RecordRelapseDialog
+import com.example.soberflow.ui.components.SobrietyProgressCard
 import com.example.soberflow.ui.components.WeeklyHabitsCard
 import com.example.soberflow.ui.screens.counter.CounterViewModel
 import com.example.soberflow.ui.theme.BackgroundLight
@@ -114,18 +117,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-
-private data class CalendarDayInfo(
-    val dayNumber: Int,
-    val date: Date,
-    val isCurrentMonth: Boolean = true,
-    val isToday: Boolean,
-    val isFuture: Boolean,
-    val isBeforeStart: Boolean,
-    val isSober: Boolean,
-    val hasRelapse: Boolean,
-    val relapses: List<Relapse>
-)
 
 /**
  * Contenedor principal refactorizado para HU-14 y HU-15:
@@ -373,6 +364,7 @@ fun MainScreen(
                                     relapses = state.relapses,
                                     currentStreakDays = state.currentStreakDays,
                                     bestStreakDays = state.bestStreakDays,
+                                    currentEpochDay = state.currentEpochDay,
                                     onRecordRelapseClick = { showRelapseDialog = true }
                                 )
                             }
@@ -506,55 +498,15 @@ private fun PageInicio(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    val timeElapsed = stats?.timeElapsed
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "Reloj de sobriedad en tiempo real: ${timeElapsed?.days ?: 0} días, ${timeElapsed?.hours ?: 0} horas, ${timeElapsed?.minutes ?: 0} minutos, ${timeElapsed?.seconds ?: 0} segundos."
-                    },
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = PrimaryDeep),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "TIEMPO EN SOBRIEDAD",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.8f),
-                        letterSpacing = 1.4.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TimeBlock(value = "${timeElapsed?.days ?: 0}", label = "Días")
-                        Text(":", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        TimeBlock(value = String.format(Locale.getDefault(), "%02d", timeElapsed?.hours ?: 0), label = "Horas")
-                        Text(":", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        TimeBlock(value = String.format(Locale.getDefault(), "%02d", timeElapsed?.minutes ?: 0), label = "Min")
-                        Text(":", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        TimeBlock(value = String.format(Locale.getDefault(), "%02d", timeElapsed?.seconds ?: 0), label = "Seg")
-                    }
-                }
-            }
+            SobrietyProgressCard(
+                stats = stats ?: SobrietyStats(counterName = activeCounter.name)
+            )
         }
 
         item {
@@ -676,24 +628,6 @@ private fun PageInicio(
 }
 
 @Composable
-private fun TimeBlock(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-        )
-        Text(
-            text = label.uppercase(),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = 0.75f)
-        )
-    }
-}
-
-@Composable
 private fun PageHabits(
     habits: List<Habit>,
     onToggleHabit: (Long, Boolean) -> Unit,
@@ -810,6 +744,7 @@ private fun PageCalendario(
     relapses: List<Relapse>,
     currentStreakDays: Long,
     bestStreakDays: Long,
+    currentEpochDay: Long,
     onRecordRelapseClick: () -> Unit
 ) {
     var displayedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
@@ -826,8 +761,13 @@ private fun PageCalendario(
         if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
     }
 
-    val daysInMonth = remember(displayedCalendar, relapses, activeCounter) {
-        calculateMonthDays(displayedCalendar, activeCounter, relapses)
+    val daysInMonth = remember(displayedCalendar, relapses, activeCounter, currentEpochDay) {
+        CalendarMonthUtils.calculateMonthDays(
+            displayedCalendar = displayedCalendar,
+            activeCounter = activeCounter,
+            relapses = relapses,
+            currentTimeMillis = System.currentTimeMillis()
+        )
     }
 
     LazyColumn(
@@ -973,9 +913,9 @@ private fun PageCalendario(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LegendItem(color = EmeraldAccent, label = "Sobrio")
+                        LegendItem(color = EmeraldAccent, label = "Sobrio completado")
                         LegendItem(color = StreakOrangeText, label = "Recaída")
-                        LegendItem(color = TextSecondary.copy(alpha = 0.3f), label = "Sin datos")
+                        LegendItem(color = PrimaryDeep, label = "Hoy (en curso)")
                     }
                 }
             }
@@ -1324,121 +1264,6 @@ private fun DayDetailDialog(
             }
         }
     )
-}
-
-private fun calculateMonthDays(
-    displayedCalendar: Calendar,
-    activeCounter: Counter?,
-    relapses: List<Relapse>
-): List<CalendarDayInfo> {
-    if (activeCounter == null) return emptyList()
-
-    val cal = (displayedCalendar.clone() as Calendar).apply {
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-
-    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val firstDayOfWeek = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
-
-    val result = mutableListOf<CalendarDayInfo>()
-
-    val prevMonthCal = (cal.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
-    val daysInPrevMonth = prevMonthCal.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val prevMonthStartDay = daysInPrevMonth - firstDayOfWeek + 1
-
-    for (d in prevMonthStartDay..daysInPrevMonth) {
-        val prevDayCal = (prevMonthCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, d) }
-        result.add(
-            CalendarDayInfo(
-                dayNumber = d,
-                date = prevDayCal.time,
-                isCurrentMonth = false,
-                isToday = false,
-                isFuture = true,
-                isBeforeStart = true,
-                isSober = false,
-                hasRelapse = false,
-                relapses = emptyList()
-            )
-        )
-    }
-
-    val todayCal = Calendar.getInstance()
-
-    val earliestStart = (relapses.map { it.timestamp } + activeCounter.startDate).minOrNull()
-        ?: activeCounter.startDate
-
-    for (day in 1..daysInMonth) {
-        val dayStartCal = (cal.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, day)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val dayEndCal = (cal.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, day)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-
-        val isToday = dayStartCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
-                dayStartCal.get(Calendar.DAY_OF_YEAR) == todayCal.get(Calendar.DAY_OF_YEAR)
-
-        val isFuture = dayStartCal.timeInMillis > System.currentTimeMillis()
-
-        val isBeforeStart = dayEndCal.timeInMillis < earliestStart
-
-        val relapsesOnDay = relapses.filter { relapse ->
-            relapse.timestamp in dayStartCal.timeInMillis..dayEndCal.timeInMillis
-        }
-
-        val hasRelapse = relapsesOnDay.isNotEmpty()
-        val isSober = !isBeforeStart && !isFuture && !hasRelapse
-
-        result.add(
-            CalendarDayInfo(
-                dayNumber = day,
-                date = dayStartCal.time,
-                isCurrentMonth = true,
-                isToday = isToday,
-                isFuture = isFuture,
-                isBeforeStart = isBeforeStart,
-                isSober = isSober,
-                hasRelapse = hasRelapse,
-                relapses = relapsesOnDay
-            )
-        )
-    }
-
-    val remainingCells = (7 - (result.size % 7)) % 7
-    val nextMonthCal = (cal.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
-
-    for (d in 1..remainingCells) {
-        val nextDayCal = (nextMonthCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, d) }
-        result.add(
-            CalendarDayInfo(
-                dayNumber = d,
-                date = nextDayCal.time,
-                isCurrentMonth = false,
-                isToday = false,
-                isFuture = true,
-                isBeforeStart = true,
-                isSober = false,
-                hasRelapse = false,
-                relapses = emptyList()
-            )
-        )
-    }
-
-    return result
 }
 
 @Composable

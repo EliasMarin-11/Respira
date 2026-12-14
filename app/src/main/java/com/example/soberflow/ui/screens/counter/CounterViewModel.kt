@@ -107,7 +107,8 @@ class CounterViewModel(
                     statsMap = statsMap,
                     currentStreakDays = currentStreak,
                     bestStreakDays = bestStreak,
-                    isLoading = false
+                    isLoading = false,
+                    currentEpochDay = DateUtils.currentEpochDay(currentTimeMillis)
                 )
 
                 if (activeCounterId != null && activeCounterId != previousSelectedId) {

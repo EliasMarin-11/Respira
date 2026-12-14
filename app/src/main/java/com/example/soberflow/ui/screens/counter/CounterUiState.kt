@@ -20,6 +20,7 @@ import com.example.soberflow.domain.model.WeeklyHabitSummary
  * @property selectedTab Índice de la pestaña activa (0: Principal, 1: Hábitos, 2: Calendario).
  * @property isLoading Indica si el estado inicial está en proceso de carga.
  * @property weeklyHabitSummary Resumen de hábitos de la semana actual y racha acumulada.
+ * @property currentEpochDay Número de día consecutivo actual para refresco automático a las 00:00.
  */
 data class CounterUiState(
     val counters: List<Counter> = emptyList(),
@@ -33,5 +34,6 @@ data class CounterUiState(
     val selectedTab: Int = 0,
     val isLoading: Boolean = false,
     val statsMap: Map<Long, SobrietyStats> = emptyMap(),
-    val weeklyHabitSummary: WeeklyHabitSummary = WeeklyHabitSummary()
+    val weeklyHabitSummary: WeeklyHabitSummary = WeeklyHabitSummary(),
+    val currentEpochDay: Long = 0L
 )

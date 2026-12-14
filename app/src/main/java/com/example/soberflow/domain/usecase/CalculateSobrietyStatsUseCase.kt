@@ -6,6 +6,7 @@ import com.example.soberflow.domain.model.SobrietyStats
 import com.example.soberflow.domain.model.TimeElapsed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 
 /**
  * Motor de cálculo para estadísticas de sobriedad.
@@ -29,11 +30,46 @@ class CalculateSobrietyStatsUseCase {
         val hours = (diffMillis / (1000 * 60 * 60)) % 24
         val days = diffMillis / (1000 * 60 * 60 * 24)
 
+        var years = 0
+        var months = 0
+        var remainingDays = 0
+        var daysInCurrentMonth = 30
+
+        if (currentTimeMillis > currentStreakStart) {
+            val startCal = Calendar.getInstance().apply { timeInMillis = currentStreakStart }
+            val endCal = Calendar.getInstance().apply { timeInMillis = currentTimeMillis }
+
+            val tempCal = (startCal.clone() as Calendar)
+
+            val yearTestCal = (tempCal.clone() as Calendar).apply { add(Calendar.YEAR, 1) }
+            while (!yearTestCal.after(endCal)) {
+                years++
+                tempCal.add(Calendar.YEAR, 1)
+                yearTestCal.add(Calendar.YEAR, 1)
+            }
+
+            val monthTestCal = (tempCal.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+            while (!monthTestCal.after(endCal)) {
+                months++
+                tempCal.add(Calendar.MONTH, 1)
+                monthTestCal.add(Calendar.MONTH, 1)
+            }
+
+            val remMillis = (endCal.timeInMillis - tempCal.timeInMillis).coerceAtLeast(0L)
+            remainingDays = (remMillis / (1000 * 60 * 60 * 24)).toInt()
+
+            daysInCurrentMonth = tempCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        }
+
         val timeElapsed = TimeElapsed(
             days = days,
             hours = hours,
             minutes = minutes,
-            seconds = seconds
+            seconds = seconds,
+            years = years,
+            months = months,
+            remainingDays = remainingDays,
+            daysInCurrentMonth = daysInCurrentMonth
         )
 
         val earliestStart = (sortedRelapses.map { it.timestamp } + counter.startDate).minOrNull() ?: counter.startDate
