@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
@@ -598,9 +599,9 @@ private fun StepMetrics(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Métricas estimadas (opcional):",
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -608,14 +609,25 @@ private fun StepMetrics(
         OutlinedTextField(
             value = monthlyCostStr,
             onValueChange = onMonthlyCostChanged,
-            label = { Text("Gasto mensual estimado (moneda local)") },
+            label = { Text("Gasto mensual estimado", style = MaterialTheme.typography.bodyMedium) },
             placeholder = { Text("Ej. 120.00") },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.AttachMoney,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            suffix = {
+                Text("€/mes", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmeraldAccent,
-                focusedLabelColor = EmeraldAccent
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedLabelColor = MaterialTheme.colorScheme.primary
             )
         )
 
@@ -624,14 +636,25 @@ private fun StepMetrics(
         OutlinedTextField(
             value = dailyMinutesStr,
             onValueChange = onDailyMinutesChanged,
-            label = { Text("Minutos diarios ahorrados") },
+            label = { Text("Minutos diarios ahorrados", style = MaterialTheme.typography.bodyMedium) },
             placeholder = { Text("Ej. 45") },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            suffix = {
+                Text("min/día", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmeraldAccent,
-                focusedLabelColor = EmeraldAccent
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedLabelColor = MaterialTheme.colorScheme.primary
             )
         )
     }

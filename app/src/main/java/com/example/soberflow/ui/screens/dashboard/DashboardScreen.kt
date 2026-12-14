@@ -48,6 +48,7 @@ import com.example.soberflow.ui.theme.StreakOrangeText
 import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
+import com.example.soberflow.util.Formatters
 
 /**
  * Pantalla principal del Dashboard (HU-04).

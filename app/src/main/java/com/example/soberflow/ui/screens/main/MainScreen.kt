@@ -48,8 +48,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.example.soberflow.util.Formatters
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -85,6 +92,7 @@ import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
 import com.example.soberflow.domain.model.WeeklyHabitSummary
 import com.example.soberflow.ui.components.AddEditCounterDialog
+import com.example.soberflow.ui.components.SoberFlowTextField
 import com.example.soberflow.ui.components.BottomNavigationBar
 import com.example.soberflow.ui.components.EmptyStateLock
 import com.example.soberflow.ui.components.HabitItem
@@ -110,6 +118,7 @@ import java.util.Locale
 private data class CalendarDayInfo(
     val dayNumber: Int,
     val date: Date,
+    val isCurrentMonth: Boolean = true,
     val isToday: Boolean,
     val isFuture: Boolean,
     val isBeforeStart: Boolean,
@@ -556,7 +565,7 @@ private fun PageInicio(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, SurfaceBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -569,12 +578,12 @@ private fun PageInicio(
                             Icon(Icons.Default.AttachMoney, contentDescription = null, tint = PrimaryDeep)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("AHORRO TOTAL", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                        Text("AHORRO TOTAL", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            text = String.format(Locale.getDefault(), "€%.2f", stats?.totalMoneySaved ?: 0.0),
-                            fontSize = 20.sp,
+                            text = Formatters.formatCurrency(stats?.totalMoneySaved ?: 0.0),
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -582,7 +591,7 @@ private fun PageInicio(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, SurfaceBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -595,12 +604,12 @@ private fun PageInicio(
                             Icon(Icons.Default.AccessTime, contentDescription = null, tint = PrimaryDeep)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("TIEMPO GANADO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+                        Text("TIEMPO GANADO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            text = "${(stats?.totalMinutesSaved ?: 0) / 60} hrs",
-                            fontSize = 20.sp,
+                            text = Formatters.formatMinutes(stats?.totalMinutesSaved ?: 0L),
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -947,14 +956,10 @@ private fun PageCalendario(
                                 horizontalArrangement = Arrangement.SpaceAround
                             ) {
                                 week.forEach { dayInfo ->
-                                    if (dayInfo == null) {
-                                        Spacer(modifier = Modifier.size(36.dp))
-                                    } else {
-                                        CalendarDayCell(
-                                            dayInfo = dayInfo,
-                                            onClick = { selectedDayDetail = dayInfo }
-                                        )
-                                    }
+                                    CalendarDayCell(
+                                        dayInfo = dayInfo,
+                                        onClick = { selectedDayDetail = dayInfo }
+                                    )
                                 }
                             }
                         }
@@ -1325,7 +1330,7 @@ private fun calculateMonthDays(
     displayedCalendar: Calendar,
     activeCounter: Counter?,
     relapses: List<Relapse>
-): List<CalendarDayInfo?> {
+): List<CalendarDayInfo> {
     if (activeCounter == null) return emptyList()
 
     val cal = (displayedCalendar.clone() as Calendar).apply {
@@ -1339,10 +1344,27 @@ private fun calculateMonthDays(
     val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     val firstDayOfWeek = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
-    val result = mutableListOf<CalendarDayInfo?>()
+    val result = mutableListOf<CalendarDayInfo>()
 
-    for (i in 0 until firstDayOfWeek) {
-        result.add(null)
+    val prevMonthCal = (cal.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
+    val daysInPrevMonth = prevMonthCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val prevMonthStartDay = daysInPrevMonth - firstDayOfWeek + 1
+
+    for (d in prevMonthStartDay..daysInPrevMonth) {
+        val prevDayCal = (prevMonthCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, d) }
+        result.add(
+            CalendarDayInfo(
+                dayNumber = d,
+                date = prevDayCal.time,
+                isCurrentMonth = false,
+                isToday = false,
+                isFuture = true,
+                isBeforeStart = true,
+                isSober = false,
+                hasRelapse = false,
+                relapses = emptyList()
+            )
+        )
     }
 
     val todayCal = Calendar.getInstance()
@@ -1385,12 +1407,33 @@ private fun calculateMonthDays(
             CalendarDayInfo(
                 dayNumber = day,
                 date = dayStartCal.time,
+                isCurrentMonth = true,
                 isToday = isToday,
                 isFuture = isFuture,
                 isBeforeStart = isBeforeStart,
                 isSober = isSober,
                 hasRelapse = hasRelapse,
                 relapses = relapsesOnDay
+            )
+        )
+    }
+
+    val remainingCells = (7 - (result.size % 7)) % 7
+    val nextMonthCal = (cal.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+
+    for (d in 1..remainingCells) {
+        val nextDayCal = (nextMonthCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, d) }
+        result.add(
+            CalendarDayInfo(
+                dayNumber = d,
+                date = nextDayCal.time,
+                isCurrentMonth = false,
+                isToday = false,
+                isFuture = true,
+                isBeforeStart = true,
+                isSober = false,
+                hasRelapse = false,
+                relapses = emptyList()
             )
         )
     }
@@ -1466,6 +1509,12 @@ private fun EmptyCountersView(onAddCounterClick: () -> Unit) {
     }
 }
 
+private data class HabitPreset(
+    val title: String,
+    val emoji: String
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddHabitDialog(
     onDismiss: () -> Unit,
@@ -1473,18 +1522,106 @@ private fun AddHabitDialog(
 ) {
     var habitTitle by remember { mutableStateOf("") }
 
+    val presetHabits = remember {
+        listOf(
+            HabitPreset("Meditación (10 min)", "🧘"),
+            HabitPreset("Caminar al aire libre", "🚶"),
+            HabitPreset("Beber agua", "💧"),
+            HabitPreset("Leer un libro", "📖"),
+            HabitPreset("Ejercicio físico", "🏋️"),
+            HabitPreset("Dibujar / Manualidades", "🎨")
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Añadir Hábito de Reemplazo") },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.SelfImprovement,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Nuevo Hábito",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Hábito de reemplazo saludable",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Cerrar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
         text = {
-            OutlinedTextField(
-                value = habitTitle,
-                onValueChange = { habitTitle = it },
-                label = { Text("Nombre del hábito") },
-                placeholder = { Text("Ej. Meditación 10 min, Caminar") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Sugerencias rápidas:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    presetHabits.forEach { preset ->
+                        val isSelected = habitTitle == preset.title
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                habitTitle = if (isSelected) "" else preset.title
+                            },
+                            label = { Text("${preset.emoji} ${preset.title}") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        )
+                    }
+                }
+
+                SoberFlowTextField(
+                    value = habitTitle,
+                    onValueChange = { habitTitle = it },
+                    label = "Nombre del hábito *",
+                    placeholder = "Ej. Meditación 10 min, Caminar",
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.SelfImprovement,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
         confirmButton = {
             Button(
@@ -1493,15 +1630,29 @@ private fun AddHabitDialog(
                         onConfirm(habitTitle.trim())
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldAccent)
+                enabled = habitTitle.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text("Añadir")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Añadir Hábito", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
+        },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }

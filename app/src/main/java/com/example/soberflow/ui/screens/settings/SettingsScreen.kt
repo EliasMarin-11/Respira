@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.security.BiometricAuthStatus
+import com.example.soberflow.ui.components.SoberFlowTimePickerDialog
 import com.example.soberflow.ui.theme.EmeraldAccent
 import java.util.Locale
 
