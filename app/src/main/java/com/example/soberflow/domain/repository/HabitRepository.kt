@@ -8,4 +8,5 @@ interface HabitRepository {
     fun getHabitsByCounter(counterId: Long): Flow<List<HabitEntity>>
     suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean)
     suspend fun insertHabit(habit: HabitEntity): Long
+    suspend fun deleteHabit(habitId: Long)
 }

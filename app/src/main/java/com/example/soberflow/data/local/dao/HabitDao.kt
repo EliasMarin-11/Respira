@@ -25,5 +25,8 @@ interface HabitDao {
 
     @Delete
     suspend fun deleteHabit(habit: HabitEntity): Int
+
+    @Query("DELETE FROM habits WHERE id = :habitId")
+    suspend fun deleteHabitById(habitId: Long): Int
 }
 

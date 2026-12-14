@@ -55,6 +55,7 @@ class OnboardingViewModelTest {
             insertedHabits.add(habit)
             return insertedHabits.size.toLong()
         }
+        override suspend fun deleteHabit(habitId: Long) {}
     }
 
     @Before

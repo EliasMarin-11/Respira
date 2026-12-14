@@ -84,8 +84,8 @@ private data class ViceCategoryOption(
 )
 
 /**
- * Asistente visual con tarjetas para alta y edición de contadores/vicios (HU-17).
- * Flujo guiado en 3 pasos: Categoría -> Fecha/Hora -> Métricas Estimadas.
+ * Asistente visual con tarjetas para alta y edición de contadores/vicios (HU-17 / HU-19 / Issue #65).
+ * Flujo guiado en 3 pasos: Categoría/Preajuste -> Fecha/Hora -> Métricas Estimadas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,28 +106,39 @@ fun AddEditCounterDialog(
 
     val viceCategories = remember {
         listOf(
-            ViceCategoryOption("tobacco", "Tabaco", "🚬", "Sin Tabaco"),
-            ViceCategoryOption("alcohol", "Alcohol", "🍺", "Sin Alcohol"),
-            ViceCategoryOption("social", "Redes Sociales", "📱", "Desconexión Digital"),
-            ViceCategoryOption("gambling", "Juegos de Azar", "🎰", "Libre de Apuestas"),
+            ViceCategoryOption("alcohol", "Alcohol", "🍺", "Alcohol"),
+            ViceCategoryOption("tobacco", "Tabaco", "🚬", "Tabaco"),
+            ViceCategoryOption("vaping", "Vapeo", "💨", "Vapeo"),
+            ViceCategoryOption("sugar", "Azúcar", "🍬", "Azúcar"),
+            ViceCategoryOption("social", "Redes Sociales", "📱", "Redes Sociales"),
             ViceCategoryOption("custom", "Personalizado", "💡", "")
         )
+    }
+
+    val matchingOption = remember(counterToEdit) {
+        if (counterToEdit == null) null
+        else viceCategories.find { it.id != "custom" && it.title.equals(counterToEdit.name.trim(), ignoreCase = true) }
     }
 
     var selectedCategoryId by remember {
         mutableStateOf(
             when {
-                counterToEdit == null -> "tobacco"
-                counterToEdit.name.contains("Tabaco", ignoreCase = true) -> "tobacco"
-                counterToEdit.name.contains("Alcohol", ignoreCase = true) -> "alcohol"
-                counterToEdit.name.contains("Redes", ignoreCase = true) -> "social"
-                counterToEdit.name.contains("Apuestas", ignoreCase = true) -> "gambling"
+                counterToEdit == null -> "alcohol"
+                matchingOption != null -> matchingOption.id
                 else -> "custom"
             }
         )
     }
 
-    var customName by remember { mutableStateOf(counterToEdit?.name ?: "Sin Tabaco") }
+    var customName by remember {
+        mutableStateOf(
+            when {
+                counterToEdit == null -> ""
+                matchingOption != null -> ""
+                else -> counterToEdit.name
+            }
+        )
+    }
     var isNameError by remember { mutableStateOf(false) }
 
     var selectedTimestamp by remember { mutableLongStateOf(counterToEdit?.startDate ?: System.currentTimeMillis()) }
@@ -138,6 +149,15 @@ fun AddEditCounterDialog(
     var dailyMinutesStr by remember { mutableStateOf(counterToEdit?.dailyMinutes?.toString() ?: "") }
 
     val scrollState = rememberScrollState()
+
+    val getEffectiveName = {
+        val selectedOption = viceCategories.find { it.id == selectedCategoryId }
+        if (selectedOption != null && selectedOption.id != "custom") {
+            selectedOption.title
+        } else {
+            customName.trim()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -204,7 +224,7 @@ fun AddEditCounterDialog(
                         onCategorySelected = { cat ->
                             selectedCategoryId = cat.id
                             if (cat.id != "custom") {
-                                customName = cat.defaultCounterName
+                                customName = ""
                             }
                             if (isNameError) isNameError = false
                         },
@@ -257,9 +277,11 @@ fun AddEditCounterDialog(
                 if (currentStep < 2) {
                     Button(
                         onClick = {
-                            if (customName.isBlank()) {
+                            val name = getEffectiveName()
+                            if (selectedCategoryId == "custom" && name.isBlank()) {
                                 isNameError = true
                             } else {
+                                isNameError = false
                                 currentStep++
                             }
                         },
@@ -278,14 +300,15 @@ fun AddEditCounterDialog(
                 } else {
                     Button(
                         onClick = {
-                            if (customName.isBlank()) {
+                            val name = getEffectiveName()
+                            if (selectedCategoryId == "custom" && name.isBlank()) {
                                 currentStep = 0
                                 isNameError = true
                             } else {
                                 val cost = monthlyCostStr.toDoubleOrNull()
                                 val minutes = dailyMinutesStr.toIntOrNull()
                                 onConfirm(
-                                    customName.trim(),
+                                    name,
                                     cost,
                                     minutes,
                                     TrackingType.BOTH,
@@ -456,29 +479,31 @@ private fun StepCategorySelection(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (selectedCategoryId == "custom") {
+            Spacer(modifier = Modifier.height(16.dp))
 
-        OutlinedTextField(
-            value = customName,
-            onValueChange = onCustomNameChanged,
-            label = { Text("Nombre del contador *") },
-            placeholder = { Text("Ej. Sin Alcohol, Desconexión Digital") },
-            isError = isError,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmeraldAccent,
-                focusedLabelColor = EmeraldAccent
+            OutlinedTextField(
+                value = customName,
+                onValueChange = onCustomNameChanged,
+                label = { Text("Nombre del contador *") },
+                placeholder = { Text("Ej. Sin Cafeína, Comida Basura") },
+                isError = isError,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = EmeraldAccent,
+                    focusedLabelColor = EmeraldAccent
+                )
             )
-        )
 
-        if (isError) {
-            Text(
-                text = "El nombre del contador no puede estar vacío",
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
+            if (isError) {
+                Text(
+                    text = "El nombre del contador no puede estar vacío",
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
         }
     }
 }

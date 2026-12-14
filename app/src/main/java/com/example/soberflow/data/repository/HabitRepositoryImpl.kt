@@ -20,4 +20,8 @@ class HabitRepositoryImpl(
     override suspend fun insertHabit(habit: HabitEntity): Long {
         return habitDao.insertHabit(habit)
     }
+
+    override suspend fun deleteHabit(habitId: Long) {
+        habitDao.deleteHabitById(habitId)
+    }
 }

@@ -186,6 +186,12 @@ class CounterViewModel(
         }
     }
 
+    fun deleteHabit(habitId: Long) {
+        viewModelScope.launch {
+            habitRepository.deleteHabit(habitId)
+        }
+    }
+
     fun addHabitForActiveCounter(title: String) {
         val activeId = _uiState.value.selectedCounterId ?: return
         if (title.isBlank()) return

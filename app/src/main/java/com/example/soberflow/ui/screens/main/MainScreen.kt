@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
@@ -83,6 +85,7 @@ import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
 import com.example.soberflow.ui.components.AddEditCounterDialog
 import com.example.soberflow.ui.components.BottomNavigationBar
+import com.example.soberflow.ui.components.EmptyStateLock
 import com.example.soberflow.ui.components.HabitItem
 import com.example.soberflow.ui.components.HabitProgressBar
 import com.example.soberflow.ui.components.RecordRelapseDialog
@@ -134,6 +137,7 @@ fun MainScreen(
     var showDropdownMenu by remember { mutableStateOf(false) }
     var showAddEditCounterDialog by remember { mutableStateOf(false) }
     var counterToEdit by remember { mutableStateOf<Counter?>(null) }
+    var counterToDelete by remember { mutableStateOf<Counter?>(null) }
     var showRelapseDialog by remember { mutableStateOf(false) }
     var showAddHabitDialog by remember { mutableStateOf(false) }
 
@@ -281,44 +285,81 @@ fun MainScreen(
                 ) {
                     CircularProgressIndicator(color = EmeraldAccent)
                 }
-            } else if (activeCounter == null) {
-                EmptyCountersView(
-                    onAddCounterClick = {
-                        counterToEdit = null
-                        showAddEditCounterDialog = true
-                    }
-                )
             } else {
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
                     when (page) {
-                        0 -> PageInicio(
-                            activeCounter = activeCounter,
-                            stats = state.activeStats,
-                            onRecordRelapseClick = { showRelapseDialog = true },
-                            onEditClick = {
-                                counterToEdit = activeCounter
-                                showAddEditCounterDialog = true
-                            },
-                            onDeleteClick = {
-                                counterViewModel.deleteCounter(activeCounter)
+                        0 -> {
+                            if (activeCounter == null) {
+                                EmptyCountersView(
+                                    onAddCounterClick = {
+                                        counterToEdit = null
+                                        showAddEditCounterDialog = true
+                                    }
+                                )
+                            } else {
+                                PageInicio(
+                                    activeCounter = activeCounter,
+                                    stats = state.activeStats,
+                                    onRecordRelapseClick = { showRelapseDialog = true },
+                                    onEditClick = {
+                                        counterToEdit = activeCounter
+                                        showAddEditCounterDialog = true
+                                    },
+                                    onDeleteClick = {
+                                        counterToDelete = activeCounter
+                                    }
+                                )
                             }
-                        )
-                        1 -> PageHabits(
-                            habits = state.habits,
-                            onToggleHabit = { habitId, currentStatus ->
-                                counterViewModel.toggleHabitCompletion(habitId, currentStatus)
+                        }
+                        1 -> {
+                            if (activeCounter == null) {
+                                EmptyStateLock(
+                                    title = "Hábitos Bloqueados",
+                                    description = "Necesitas crear un contador activo para gestionar tus hábitos diarios de reemplazo.",
+                                    buttonText = "Crear primer contador",
+                                    onActionClick = {
+                                        counterToEdit = null
+                                        showAddEditCounterDialog = true
+                                    },
+                                    icon = Icons.Default.CheckCircle
+                                )
+                            } else {
+                                PageHabits(
+                                    habits = state.habits,
+                                    onToggleHabit = { habitId, currentStatus ->
+                                        counterViewModel.toggleHabitCompletion(habitId, currentStatus)
+                                    },
+                                    onDeleteHabit = { habitId ->
+                                        counterViewModel.deleteHabit(habitId)
+                                    }
+                                )
                             }
-                        )
-                        2 -> PageCalendario(
-                            activeCounter = activeCounter,
-                            relapses = state.relapses,
-                            currentStreakDays = state.currentStreakDays,
-                            bestStreakDays = state.bestStreakDays,
-                            onRecordRelapseClick = { showRelapseDialog = true }
-                        )
+                        }
+                        2 -> {
+                            if (activeCounter == null) {
+                                EmptyStateLock(
+                                    title = "Calendario Bloqueado",
+                                    description = "Necesitas un contador activo para visualizar tu calendario de progreso y recaídas.",
+                                    buttonText = "Crear primer contador",
+                                    onActionClick = {
+                                        counterToEdit = null
+                                        showAddEditCounterDialog = true
+                                    },
+                                    icon = Icons.Default.DateRange
+                                )
+                            } else {
+                                PageCalendario(
+                                    activeCounter = activeCounter,
+                                    relapses = state.relapses,
+                                    currentStreakDays = state.currentStreakDays,
+                                    bestStreakDays = state.bestStreakDays,
+                                    onRecordRelapseClick = { showRelapseDialog = true }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -356,6 +397,57 @@ fun MainScreen(
                     showAddEditCounterDialog = false
                     counterToEdit = null
                 }
+            )
+        }
+
+        // Diálogo de Confirmación de Borrado de Contador (HU-19 / Issue #65)
+        if (counterToDelete != null) {
+            val targetCounter = counterToDelete
+            AlertDialog(
+                onDismissRequest = { counterToDelete = null },
+                title = {
+                    Text(
+                        text = "Eliminar contador",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                },
+                text = {
+                    Text(
+                        text = "«${targetCounter?.name}» se eliminará definitivamente junto con todo su historial de recaídas y progreso. ¿Estás seguro?",
+                        fontSize = 14.sp,
+                        color = TextSecondary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            targetCounter?.let { counterViewModel.deleteCounter(it) }
+                            counterToDelete = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = "Eliminar",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(
+                        onClick = { counterToDelete = null },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text("Cancelar")
+                    }
+                },
+                shape = RoundedCornerShape(24.dp),
+                containerColor = Color.White
             )
         }
 
@@ -578,11 +670,13 @@ private fun TimeBlock(value: String, label: String) {
 @Composable
 private fun PageHabits(
     habits: List<Habit>,
-    onToggleHabit: (Long, Boolean) -> Unit
+    onToggleHabit: (Long, Boolean) -> Unit,
+    onDeleteHabit: (Long) -> Unit
 ) {
     val completedCount = habits.count { it.isCompletedToday }
     val totalCount = habits.size
     val progressFraction = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
+    var habitToDelete by remember { mutableStateOf<Habit?>(null) }
 
     Column(
         modifier = Modifier
@@ -620,11 +714,62 @@ private fun PageHabits(
                 ) { habit ->
                     HabitItem(
                         habit = habit,
-                        onToggleCompletion = onToggleHabit
+                        onToggleCompletion = onToggleHabit,
+                        onDeleteClick = { habitToDelete = habit }
                     )
                 }
             }
         }
+    }
+
+    if (habitToDelete != null) {
+        val targetHabit = habitToDelete
+        AlertDialog(
+            onDismissRequest = { habitToDelete = null },
+            title = {
+                Text(
+                    text = "Eliminar hábito",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "«${targetHabit?.title}» se eliminará de forma permanente. ¿Estás seguro?",
+                    fontSize = 14.sp,
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        targetHabit?.let { onDeleteHabit(it.id) }
+                        habitToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = "Eliminar",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { habitToDelete = null },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Cancelar")
+                }
+            },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.White
+        )
     }
 }
 
