@@ -85,17 +85,26 @@ fun SobrietyProgressCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val titleText = if (stats.counterName.isNotBlank()) {
-                "LIBRE DE ${stats.counterName.uppercase()}"
+                stats.counterName.uppercase()
             } else {
                 "TIEMPO EN SOBRIEDAD"
             }
 
             Text(
-                text = titleText,
+                text = if (stats.counterName.isNotBlank()) "LIBRE DE" else "",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White.copy(alpha = 0.8f),
                 letterSpacing = 1.4.sp
+            )
+            if (stats.counterName.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+            Text(
+                text = titleText,
+                style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White
             )
 
             Spacer(modifier = Modifier.height(16.dp))
