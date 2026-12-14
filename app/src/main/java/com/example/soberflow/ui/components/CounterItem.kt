@@ -29,9 +29,7 @@ import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.soberflow.util.DateUtils
 
 @Composable
 fun CounterItem(
@@ -41,8 +39,7 @@ fun CounterItem(
     onRecordRelapse: (Counter) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-    val formattedDate = dateFormat.format(Date(counter.startDate))
+    val formattedDate = DateUtils.formatShortDateEs(counter.startDate)
 
     Card(
         modifier = modifier
@@ -72,7 +69,7 @@ fun CounterItem(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Started on $formattedDate",
+                    text = "Iniciado el $formattedDate",
                     fontSize = 13.sp,
                     color = TextSecondary
                 )
@@ -81,7 +78,7 @@ fun CounterItem(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Savings: $${counter.monthlyCost ?: 0.0}/mo • ${counter.dailyMinutes ?: 0} min/day",
+                        text = "Ahorro: €${counter.monthlyCost ?: 0.0}/mes • ${counter.dailyMinutes ?: 0} min/día",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = EmeraldAccent
@@ -105,7 +102,7 @@ fun CounterItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit counter",
+                    contentDescription = "Editar contador",
                     tint = TextSecondary
                 )
             }
@@ -115,7 +112,7 @@ fun CounterItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete counter",
+                    contentDescription = "Eliminar contador",
                     tint = Color(0xFFE53935)
                 )
             }

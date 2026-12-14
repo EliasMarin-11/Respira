@@ -112,11 +112,9 @@ import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
+import com.example.soberflow.util.DateUtils
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 /**
  * Contenedor principal refactorizado para HU-14 y HU-15:
@@ -387,7 +385,7 @@ fun MainScreen(
                     if (editing != null) {
                         counterViewModel.updateCounter(
                             editing.copy(
-                                name = name,
+                                name = editing.name,
                                 monthlyCost = cost,
                                 dailyMinutes = minutes,
                                 trackingType = trackingType,
@@ -756,10 +754,7 @@ private fun PageCalendario(
                 displayedCalendar.get(Calendar.MONTH) == todayCal.get(Calendar.MONTH)
     }
 
-    val monthYearFormat = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
-    val formattedMonthYear = monthYearFormat.format(displayedCalendar.time).replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
-    }
+    val formattedMonthYear = DateUtils.formatMonthYearEs(displayedCalendar.timeInMillis)
 
     val daysInMonth = remember(displayedCalendar, relapses, activeCounter, currentEpochDay) {
         CalendarMonthUtils.calculateMonthDays(
@@ -1147,10 +1142,7 @@ private fun DayDetailDialog(
     dayInfo: CalendarDayInfo,
     onDismiss: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("EEEE, d 'de' MMMM 'de' yyyy", Locale.getDefault()) }
-    val formattedDate = dateFormat.format(dayInfo.date).replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
-    }
+    val formattedDate = DateUtils.formatFullDateEs(dayInfo.date.time)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1180,8 +1172,7 @@ private fun DayDetailDialog(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         dayInfo.relapses.forEach { relapse ->
-                            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-                            val formattedTime = timeFormat.format(Date(relapse.timestamp))
+                            val formattedTime = DateUtils.formatTimeEs(relapse.timestamp)
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1268,8 +1259,7 @@ private fun DayDetailDialog(
 
 @Composable
 private fun RelapseItemCard(relapse: Relapse) {
-    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
-    val formattedDate = dateFormat.format(Date(relapse.timestamp))
+    val formattedDate = DateUtils.formatDateTimeEs(relapse.timestamp)
 
     Card(
         modifier = Modifier.fillMaxWidth(),

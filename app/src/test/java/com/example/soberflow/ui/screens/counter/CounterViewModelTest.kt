@@ -217,4 +217,58 @@ class CounterViewModelTest {
         viewModel.deleteHabit(10L)
         assertEquals(listOf(10L), habitRepo.deletedHabitIds)
     }
+
+    @Test
+    fun updateCounterPreservesOriginalNameWhenEditing() = runTest {
+        val counterRepo = FakeCounterRepository()
+        val habitRepo = FakeHabitRepository()
+        val relapseRepo = FakeRelapseRepository()
+        val prefsRepo = createPreferencesRepository(backgroundScope)
+
+        val originalStartDate = System.currentTimeMillis() - 86400000L
+        counterRepo.countersFlow.value = listOf(
+            Counter(
+                id = 1L,
+                name = "Alcohol",
+                startDate = originalStartDate,
+                monthlyCost = 50.0,
+                dailyMinutes = 20
+            )
+        )
+
+        val now = System.currentTimeMillis()
+
+        val viewModel = CounterViewModel(
+            getCountersUseCase = GetCountersUseCase(counterRepo),
+            addCounterUseCase = AddCounterUseCase(counterRepo),
+            updateCounterUseCase = UpdateCounterUseCase(counterRepo),
+            deleteCounterUseCase = DeleteCounterUseCase(counterRepo),
+            calculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase(),
+            recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
+            habitRepository = habitRepo,
+            relapseRepository = relapseRepo,
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
+        )
+
+        viewModel.uiState.first { !it.isLoading }
+
+        val newStartDate = System.currentTimeMillis() - 172800000L
+        val updateAttempt = Counter(
+            id = 1L,
+            name = "IntentoDeCambiarNombre",
+            startDate = newStartDate,
+            monthlyCost = 150.0,
+            dailyMinutes = 60
+        )
+
+        viewModel.updateCounter(updateAttempt)
+
+        val updatedCounter = counterRepo.getCounterById(1L)
+        assertNotNull(updatedCounter)
+        assertEquals("Alcohol", updatedCounter?.name)
+        assertEquals(newStartDate, updatedCounter?.startDate)
+        assertEquals(150.0, updatedCounter?.monthlyCost ?: 0.0, 0.01)
+        assertEquals(60, updatedCounter?.dailyMinutes)
+    }
 }
