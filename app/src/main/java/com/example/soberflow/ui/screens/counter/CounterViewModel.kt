@@ -89,8 +89,10 @@ class CounterViewModel(
                     counter.id to calculateSobrietyStatsUseCase(counter, _uiState.value.relapses, currentTimeMillis)
                 }
 
-                Triple(countersList, activeCounter, Triple(activeStats, statsMap, Triple(activeCounterId, currentTimeMillis, currentEpochDay)))
-            }.collect { (countersList, activeCounter, statsData) ->
+                Triple(countersList, activeCounter, Triple(activeStats, statsMap, Triple(activeCounterId, currentTimeMillis, currentEpochDay))) to
+                    userPreferences.currency
+            }.collect { (counterData, currency) ->
+                val (countersList, activeCounter, statsData) = counterData
                 val (activeStats, statsMap, idAndTime) = statsData
                 val (activeCounterId, currentTimeMillis, currentEpochDay) = idAndTime
 
@@ -110,7 +112,8 @@ class CounterViewModel(
                     currentStreakDays = currentStreak,
                     bestStreakDays = bestStreak,
                     currentEpochDay = currentEpochDay,
-                    isLoading = false
+                    isLoading = false,
+                    currency = currency
                 )
 
                 if (activeCounterId != null && activeCounterId != previousSelectedId) {

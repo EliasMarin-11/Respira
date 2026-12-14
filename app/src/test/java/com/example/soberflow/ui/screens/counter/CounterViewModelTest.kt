@@ -3,6 +3,7 @@ package com.example.soberflow.ui.screens.counter
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
 import com.example.soberflow.data.local.entity.HabitLogEntity
+import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Relapse
@@ -122,6 +123,33 @@ class CounterViewModelTest {
         assertEquals(1L, state.selectedCounterId)
         assertNotNull(state.selectedCounter)
         assertEquals("Alcohol", state.selectedCounter?.name)
+    }
+
+    @Test
+    fun currencyPreferenceChangesAreReflectedInCounterState() = runTest {
+        val counterRepo = FakeCounterRepository()
+        val habitRepo = FakeHabitRepository()
+        val relapseRepo = FakeRelapseRepository()
+        val prefsRepo = createPreferencesRepository(backgroundScope)
+
+        val viewModel = CounterViewModel(
+            getCountersUseCase = GetCountersUseCase(counterRepo),
+            addCounterUseCase = AddCounterUseCase(counterRepo),
+            updateCounterUseCase = UpdateCounterUseCase(counterRepo),
+            deleteCounterUseCase = DeleteCounterUseCase(counterRepo),
+            calculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase(),
+            recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
+            habitRepository = habitRepo,
+            relapseRepository = relapseRepo,
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(System.currentTimeMillis())
+        )
+
+        viewModel.uiState.first { !it.isLoading }
+        prefsRepo.updateCurrency(CurrencySymbol.GBP)
+
+        val updatedState = viewModel.uiState.first { it.currency == CurrencySymbol.GBP }
+        assertEquals(CurrencySymbol.GBP, updatedState.currency)
     }
 
     @Test
