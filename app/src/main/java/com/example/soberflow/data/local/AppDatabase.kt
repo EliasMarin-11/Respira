@@ -9,15 +9,17 @@ import com.example.soberflow.data.local.dao.HabitDao
 import com.example.soberflow.data.local.dao.RelapseDao
 import com.example.soberflow.data.local.entity.CounterEntity
 import com.example.soberflow.data.local.entity.HabitEntity
+import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.entity.RelapseEntity
 
 @Database(
     entities = [
         CounterEntity::class,
         HabitEntity::class,
+        HabitLogEntity::class,
         RelapseEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -37,7 +39,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "soberflow_database",
-                ).build()
+                )
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
                 INSTANCE = instance
                 instance
             }

@@ -3,10 +3,15 @@ package com.example.soberflow.ui.screens.counter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.entity.TrackingType
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DayHabitStatus
+import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
+import com.example.soberflow.domain.model.WeeklyDayProgress
+import com.example.soberflow.domain.model.WeeklyHabitSummary
 import com.example.soberflow.domain.model.toDomain
 import com.example.soberflow.domain.repository.CounterRepository
 import com.example.soberflow.domain.repository.HabitRepository
@@ -17,9 +22,11 @@ import com.example.soberflow.domain.usecase.DeleteCounterUseCase
 import com.example.soberflow.domain.usecase.GetCountersUseCase
 import com.example.soberflow.domain.usecase.RecordRelapseUseCase
 import com.example.soberflow.domain.usecase.UpdateCounterUseCase
+import com.example.soberflow.util.DateUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,8 +34,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-
-import kotlinx.coroutines.flow.Flow
 
 /**
  * ViewModel que gestiona la navegación centrada en el Contador Activo (HU-11).
@@ -115,9 +120,17 @@ class CounterViewModel(
     private fun observeHabitsAndRelapses(counterId: Long) {
         habitsJob?.cancel()
         habitsJob = viewModelScope.launch {
-            habitRepository.getHabitsByCounter(counterId).collect { habitEntities ->
+            combine(
+                habitRepository.getHabitsByCounter(counterId),
+                habitRepository.getHabitLogsByCounter(counterId)
+            ) { habitEntities, logEntities ->
+                val habitsList = habitEntities.map { it.toDomain() }
+                val summary = calculateWeeklySummary(habitsList, logEntities)
+                Pair(habitsList, summary)
+            }.collect { (habitsList, summary) ->
                 _uiState.value = _uiState.value.copy(
-                    habits = habitEntities.map { it.toDomain() }
+                    habits = habitsList,
+                    weeklyHabitSummary = summary
                 )
             }
         }
@@ -186,6 +199,12 @@ class CounterViewModel(
         }
     }
 
+    fun deleteHabit(habitId: Long) {
+        viewModelScope.launch {
+            habitRepository.deleteHabit(habitId)
+        }
+    }
+
     fun addHabitForActiveCounter(title: String) {
         val activeId = _uiState.value.selectedCounterId ?: return
         if (title.isBlank()) return
@@ -247,6 +266,71 @@ class CounterViewModel(
                 timestamp = System.currentTimeMillis(),
                 trigger = trigger,
                 note = note
+            )
+        }
+    }
+
+    companion object {
+        /**
+         * Calcula el resumen de constancia semanal y racha actual para un conjunto de hábitos y sus logs.
+         * Criterio de racha: Un día se considera exitoso si se completó al menos 1 hábito del contador activo.
+         * La racha calcula días consecutivos hacia atrás a partir de hoy (o desde ayer si hoy aún no se ha completado ningún hábito).
+         */
+        fun calculateWeeklySummary(
+            habits: List<Habit>,
+            logs: List<HabitLogEntity>,
+            todayEpochDay: Long = DateUtils.currentEpochDay()
+        ): WeeklyHabitSummary {
+            if (habits.isEmpty()) {
+                return WeeklyHabitSummary(hasHabits = false)
+            }
+
+            val habitIds = habits.map { it.id }.toSet()
+            val totalHabitsCount = habits.size
+            val completedTodayCount = habits.count { it.isCompletedToday }
+
+            val activeLogs = logs.filter { it.habitId in habitIds }
+            val logsByDate = activeLogs.groupBy { it.dateEpochDay }
+
+            val weekEpochDays = DateUtils.getCurrentWeekEpochDays(todayEpochDay)
+            val dayLabels = listOf("L", "M", "X", "J", "V", "S", "D")
+
+            val daysProgress = weekEpochDays.mapIndexed { index, dayEpochDay ->
+                val isToday = (dayEpochDay == todayEpochDay)
+                val status = when {
+                    dayEpochDay > todayEpochDay -> DayHabitStatus.FUTURE
+                    else -> {
+                        val countForDay = logsByDate[dayEpochDay]?.size ?: 0
+                        when {
+                            countForDay == 0 -> DayHabitStatus.NONE
+                            countForDay >= totalHabitsCount -> DayHabitStatus.ALL_COMPLETED
+                            else -> DayHabitStatus.PARTIAL
+                        }
+                    }
+                }
+                WeeklyDayProgress(
+                    label = dayLabels[index],
+                    status = status,
+                    isToday = isToday
+                )
+            }
+
+            var checkDay = todayEpochDay
+            if (logsByDate[checkDay].isNullOrEmpty()) {
+                checkDay = todayEpochDay - 1
+            }
+            var streak = 0
+            while (!logsByDate[checkDay].isNullOrEmpty()) {
+                streak++
+                checkDay--
+            }
+
+            return WeeklyHabitSummary(
+                days = daysProgress,
+                currentStreakDays = streak,
+                hasHabits = true,
+                completedTodayCount = completedTodayCount,
+                totalHabitsCount = totalHabitsCount
             )
         }
     }

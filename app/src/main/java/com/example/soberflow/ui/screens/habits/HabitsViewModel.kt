@@ -50,6 +50,12 @@ class HabitsViewModel(
             habitRepository.toggleHabitCompletion(habitId, currentStatus)
         }
     }
+
+    fun deleteHabit(habitId: Long) {
+        viewModelScope.launch {
+            habitRepository.deleteHabit(habitId)
+        }
+    }
 }
 
 class HabitsViewModelFactory(

@@ -2,6 +2,7 @@ package com.example.soberflow.ui.screens.onboarding
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
+import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.repository.CounterRepository
@@ -48,13 +49,17 @@ class OnboardingViewModelTest {
 
     private class FakeHabitRepository : HabitRepository {
         val insertedHabits = mutableListOf<HabitEntity>()
+        val logsFlow = MutableStateFlow<List<HabitLogEntity>>(emptyList())
         override fun getAllHabits(): Flow<List<HabitEntity>> = MutableStateFlow(insertedHabits)
         override fun getHabitsByCounter(counterId: Long): Flow<List<HabitEntity>> = MutableStateFlow(insertedHabits)
-        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean) {}
+        override fun getHabitLogsByCounter(counterId: Long): Flow<List<HabitLogEntity>> = logsFlow
+        override fun getAllHabitLogs(): Flow<List<HabitLogEntity>> = logsFlow
+        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean, dateEpochDay: Long) {}
         override suspend fun insertHabit(habit: HabitEntity): Long {
             insertedHabits.add(habit)
             return insertedHabits.size.toLong()
         }
+        override suspend fun deleteHabit(habitId: Long) {}
     }
 
     @Before

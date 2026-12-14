@@ -8,8 +8,9 @@ import com.example.soberflow.data.local.dao.CounterDao
 import com.example.soberflow.data.local.dao.HabitDao
 import com.example.soberflow.data.local.entity.CounterEntity
 import com.example.soberflow.data.local.entity.HabitEntity
+import com.example.soberflow.data.local.entity.HabitLogEntity
 
-@Database(entities = [CounterEntity::class, HabitEntity::class], version = 1, exportSchema = false)
+@Database(entities = [CounterEntity::class, HabitEntity::class, HabitLogEntity::class], version = 2, exportSchema = false)
 abstract class SoberFlowDatabase : RoomDatabase() {
 
     abstract fun counterDao(): CounterDao
@@ -25,7 +26,9 @@ abstract class SoberFlowDatabase : RoomDatabase() {
                     context.applicationContext,
                     SoberFlowDatabase::class.java,
                     "soberflow_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
                 INSTANCE = instance
                 instance
             }

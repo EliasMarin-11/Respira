@@ -2,6 +2,7 @@ package com.example.soberflow.ui.screens.counter
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.soberflow.data.local.entity.HabitEntity
+import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Relapse
@@ -57,10 +58,18 @@ class CounterViewModelTest {
 
     private class FakeHabitRepository : HabitRepository {
         val habitsFlow = MutableStateFlow<List<HabitEntity>>(emptyList())
+        val logsFlow = MutableStateFlow<List<HabitLogEntity>>(emptyList())
+        val deletedHabitIds = mutableListOf<Long>()
         override fun getAllHabits(): Flow<List<HabitEntity>> = habitsFlow
         override fun getHabitsByCounter(counterId: Long): Flow<List<HabitEntity>> = habitsFlow
-        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean) {}
+        override fun getHabitLogsByCounter(counterId: Long): Flow<List<HabitLogEntity>> = logsFlow
+        override fun getAllHabitLogs(): Flow<List<HabitLogEntity>> = logsFlow
+        override suspend fun toggleHabitCompletion(habitId: Long, currentStatus: Boolean, dateEpochDay: Long) {}
         override suspend fun insertHabit(habit: HabitEntity): Long = 1L
+        override suspend fun deleteHabit(habitId: Long) {
+            deletedHabitIds.add(habitId)
+            habitsFlow.value = habitsFlow.value.filter { it.id != habitId }
+        }
     }
 
     private class FakeRelapseRepository : RelapseRepository {
@@ -177,5 +186,35 @@ class CounterViewModelTest {
 
         viewModel.selectTab(2)
         assertEquals(2, viewModel.uiState.value.selectedTab)
+    }
+
+    @Test
+    fun deleteHabitCallsRepositoryToDelete() = runTest {
+        val counterRepo = FakeCounterRepository()
+        val habitRepo = FakeHabitRepository()
+        val relapseRepo = FakeRelapseRepository()
+        val prefsRepo = createPreferencesRepository(backgroundScope)
+
+        habitRepo.habitsFlow.value = listOf(
+            HabitEntity(id = 10L, counterId = 1L, title = "Ejercicio", description = "", frequencyDays = "1,2,3", isCompletedToday = false, streakDays = 0)
+        )
+
+        val now = System.currentTimeMillis()
+
+        val viewModel = CounterViewModel(
+            getCountersUseCase = GetCountersUseCase(counterRepo),
+            addCounterUseCase = AddCounterUseCase(counterRepo),
+            updateCounterUseCase = UpdateCounterUseCase(counterRepo),
+            deleteCounterUseCase = DeleteCounterUseCase(counterRepo),
+            calculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase(),
+            recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
+            habitRepository = habitRepo,
+            relapseRepository = relapseRepo,
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
+        )
+
+        viewModel.deleteHabit(10L)
+        assertEquals(listOf(10L), habitRepo.deletedHabitIds)
     }
 }
