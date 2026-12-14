@@ -23,6 +23,7 @@ import com.example.soberflow.domain.usecase.GetCountersUseCase
 import com.example.soberflow.domain.usecase.RecordRelapseUseCase
 import com.example.soberflow.domain.usecase.UpdateCounterUseCase
 import com.example.soberflow.util.DateUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -78,6 +79,7 @@ class CounterViewModel(
                     ?: countersList.firstOrNull()
 
                 val activeCounterId = activeCounter?.id
+                val currentEpochDay = DateUtils.currentEpochDay(currentTimeMillis)
 
                 val activeStats = activeCounter?.let {
                     calculateSobrietyStatsUseCase(it, _uiState.value.relapses, currentTimeMillis)
@@ -87,10 +89,10 @@ class CounterViewModel(
                     counter.id to calculateSobrietyStatsUseCase(counter, _uiState.value.relapses, currentTimeMillis)
                 }
 
-                Triple(countersList, activeCounter, Triple(activeStats, statsMap, Pair(activeCounterId, currentTimeMillis)))
+                Triple(countersList, activeCounter, Triple(activeStats, statsMap, Triple(activeCounterId, currentTimeMillis, currentEpochDay)))
             }.collect { (countersList, activeCounter, statsData) ->
                 val (activeStats, statsMap, idAndTime) = statsData
-                val (activeCounterId, currentTimeMillis) = idAndTime
+                val (activeCounterId, currentTimeMillis, currentEpochDay) = idAndTime
 
                 val previousSelectedId = _uiState.value.selectedCounterId
                 val (currentStreak, bestStreak) = recalculateStreaks(
@@ -107,8 +109,8 @@ class CounterViewModel(
                     statsMap = statsMap,
                     currentStreakDays = currentStreak,
                     bestStreakDays = bestStreak,
-                    isLoading = false,
-                    currentEpochDay = DateUtils.currentEpochDay(currentTimeMillis)
+                    currentEpochDay = currentEpochDay,
+                    isLoading = false
                 )
 
                 if (activeCounterId != null && activeCounterId != previousSelectedId) {
@@ -267,13 +269,23 @@ class CounterViewModel(
     }
 
     fun recordRelapse(counterId: Long, trigger: String, note: String) {
-        viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(isRelapseReflectionActive = true)
+        viewModelScope.launch(Dispatchers.IO) {
             recordRelapseUseCase(
                 counterId = counterId,
                 timestamp = System.currentTimeMillis(),
                 trigger = trigger,
                 note = note
             )
+        }
+    }
+
+    fun restartJourney() {
+        val activeCounter = _uiState.value.selectedCounter ?: return
+        viewModelScope.launch {
+            val updatedCounter = activeCounter.copy(startDate = System.currentTimeMillis())
+            updateCounterUseCase(updatedCounter)
+            _uiState.value = _uiState.value.copy(isRelapseReflectionActive = false)
         }
     }
 

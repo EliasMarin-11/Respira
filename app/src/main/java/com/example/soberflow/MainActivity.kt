@@ -1,6 +1,5 @@
 package com.example.soberflow
 
-
 import com.example.soberflow.ui.screens.splash.SplashScreen
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +33,7 @@ import com.example.soberflow.domain.usecase.UpdateCounterUseCase
 import com.example.soberflow.security.BiometricAuthManager
 import com.example.soberflow.security.BiometricAuthStatus
 import com.example.soberflow.ui.navigation.AppNavigation
+import com.example.soberflow.ui.screens.RelapseReflectionScreen
 import com.example.soberflow.ui.screens.biometric.BiometricGateState
 import com.example.soberflow.ui.screens.biometric.BiometricLockScreen
 import com.example.soberflow.ui.screens.biometric.BiometricLockViewModel
@@ -212,13 +212,25 @@ class MainActivity : FragmentActivity() {
                                 }
 
                                 is BiometricGateState.Unlocked -> {
-                                    // Carga la navegación principal con barra de pestañas inferior
-                                    AppNavigation(
-                                        counterViewModel = counterViewModel,
-                                        dashboardViewModel = dashboardViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        biometricAuthStatus = biometricAuthManager.canAuthenticate()
-                                    )
+                                    val counterUiState by counterViewModel.uiState.collectAsState()
+
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        // Carga la navegación principal con barra de pestañas inferior
+                                        AppNavigation(
+                                            counterViewModel = counterViewModel,
+                                            dashboardViewModel = dashboardViewModel,
+                                            settingsViewModel = settingsViewModel,
+                                            biometricAuthStatus = biometricAuthManager.canAuthenticate()
+                                        )
+
+                                        if (counterUiState.isRelapseReflectionActive) {
+                                            RelapseReflectionScreen(
+                                                onRestartJourney = {
+                                                    counterViewModel.restartJourney()
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
