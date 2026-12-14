@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -160,16 +162,28 @@ fun MainScreen(
                                 }
                         ) {
                             Text(
-                                text = "${activeCounter?.name ?: "Sin Contadores"} ▾",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                text = activeCounter?.name ?: "Sin Contadores",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
 
                         DropdownMenu(
                             expanded = showDropdownMenu,
-                            onDismissRequest = { showDropdownMenu = false }
+                            onDismissRequest = { showDropdownMenu = false },
+                            modifier = Modifier.widthIn(min = 260.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            tonalElevation = 3.dp,
+                            shadowElevation = 8.dp
                         ) {
                             state.counters.forEach { counter ->
                                 val isSelected = counter.id == state.selectedCounterId
@@ -179,18 +193,43 @@ fun MainScreen(
                                             Text(
                                                 text = counter.name,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) PrimaryDeep else TextPrimary
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
                                             )
                                             if (isSelected) {
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = null,
-                                                    tint = EmeraldAccent,
+                                                    tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
                                         }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (isSelected) Icons.Default.AccessTime else Icons.Default.Refresh,
+                                            contentDescription = null,
+                                            tint = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    },
+                                    modifier = if (isSelected) {
+                                        Modifier
+                                            .padding(horizontal = 8.dp)
+                                            .background(
+                                                color = MaterialTheme.colorScheme.primaryContainer,
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                    } else {
+                                        Modifier.padding(horizontal = 8.dp)
                                     },
                                     onClick = {
                                         counterViewModel.selectCounter(counter.id)
@@ -207,11 +246,15 @@ fun MainScreen(
                                         Icon(
                                             imageVector = Icons.Default.Add,
                                             contentDescription = null,
-                                            tint = EmeraldAccent,
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Añadir nuevo contador", color = EmeraldAccent, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "Añadir nuevo contador",
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 },
                                 onClick = {
