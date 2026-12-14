@@ -20,15 +20,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.SobrietyStats
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
+import com.example.soberflow.util.Formatters
 import java.util.Locale
 
 @Composable
 fun SobrietyStatsCard(
     stats: SobrietyStats,
+    currency: CurrencySymbol,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -73,7 +76,10 @@ fun SobrietyStatsCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val formattedMoney = String.format(Locale.getDefault(), "%.2f €", stats.totalMoneySaved)
+                val formattedMoney = Formatters.formatCurrency(
+                    stats.totalMoneySaved,
+                    currency.symbol
+                )
                 SavingsChip(
                     label = "Saved",
                     value = formattedMoney,

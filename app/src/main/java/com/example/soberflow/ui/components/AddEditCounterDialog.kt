@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.soberflow.data.local.entity.TrackingType
+import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MintaContainer
@@ -91,6 +92,7 @@ private data class ViceCategoryOption(
 @Composable
 fun AddEditCounterDialog(
     counterToEdit: Counter? = null,
+    currency: CurrencySymbol,
     onDismiss: () -> Unit,
     onConfirm: (
         name: String,
@@ -230,6 +232,7 @@ fun AddEditCounterDialog(
                         )
 
                         1 -> StepMetrics(
+                            currencySymbol = currency.symbol,
                             monthlyCostStr = monthlyCostStr,
                             dailyMinutesStr = dailyMinutesStr,
                             onMonthlyCostChanged = { monthlyCostStr = it },
@@ -264,6 +267,7 @@ fun AddEditCounterDialog(
                         )
 
                         2 -> StepMetrics(
+                            currencySymbol = currency.symbol,
                             monthlyCostStr = monthlyCostStr,
                             dailyMinutesStr = dailyMinutesStr,
                             onMonthlyCostChanged = { monthlyCostStr = it },
@@ -610,6 +614,7 @@ private fun StepDateTimeSelection(
 
 @Composable
 private fun StepMetrics(
+    currencySymbol: String,
     monthlyCostStr: String,
     dailyMinutesStr: String,
     onMonthlyCostChanged: (String) -> Unit,
@@ -638,7 +643,7 @@ private fun StepMetrics(
                 )
             },
             suffix = {
-                Text("€/mes", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$currencySymbol/mes", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,

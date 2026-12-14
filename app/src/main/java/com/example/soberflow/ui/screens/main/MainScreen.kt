@@ -88,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.CalendarDayInfo
 import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
@@ -346,6 +347,7 @@ fun MainScreen(
                                 PageInicio(
                                     activeCounter = activeCounter,
                                     stats = state.activeStats,
+                                    currency = state.currency,
                                     weeklyHabitSummary = state.weeklyHabitSummary,
                                     onWeeklyCardClick = {
                                         coroutineScope.launch {
@@ -419,6 +421,7 @@ fun MainScreen(
         if (showAddEditCounterDialog) {
             AddEditCounterDialog(
                 counterToEdit = counterToEdit,
+                currency = state.currency,
                 onDismiss = {
                     showAddEditCounterDialog = false
                     counterToEdit = null
@@ -533,6 +536,7 @@ fun MainScreen(
 private fun PageInicio(
     activeCounter: Counter,
     stats: SobrietyStats?,
+    currency: CurrencySymbol,
     weeklyHabitSummary: WeeklyHabitSummary,
     onWeeklyCardClick: () -> Unit,
     onRecordRelapseClick: () -> Unit,
@@ -573,7 +577,7 @@ private fun PageInicio(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("AHORRO TOTAL", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            text = Formatters.formatCurrency(stats?.totalMoneySaved ?: 0.0),
+                            text = Formatters.formatCurrency(stats?.totalMoneySaved ?: 0.0, currency.symbol),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1121,20 +1125,27 @@ private fun CalendarDayCell(
     dayInfo: CalendarDayInfo,
     onClick: () -> Unit
 ) {
+    val isOutsideCurrentMonth = !dayInfo.isCurrentMonth
     val bgColor = when {
+        isOutsideCurrentMonth -> Color.Transparent
         dayInfo.hasRelapse -> StreakPeachBg
         dayInfo.isSober -> EmeraldAccent
         else -> Color.Transparent
     }
 
-    // Legibilidad alta para los números. La diferenciación visual es el círculo.
-    val textColor = when {
-        dayInfo.hasRelapse -> StreakOrangeText
-        dayInfo.isSober -> Color.White
-        else -> TextPrimary
+    val textColor = if (isOutsideCurrentMonth) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+    } else {
+        when {
+            dayInfo.hasRelapse -> StreakOrangeText
+            dayInfo.isSober -> Color.White
+            else -> TextPrimary
+        }
     }
 
-    val border = if (dayInfo.isToday) {
+    val border = if (isOutsideCurrentMonth) {
+        null
+    } else if (dayInfo.isToday) {
         BorderStroke(2.dp, PrimaryDeep)
     } else if (dayInfo.hasRelapse) {
         BorderStroke(1.dp, StreakOrangeText)

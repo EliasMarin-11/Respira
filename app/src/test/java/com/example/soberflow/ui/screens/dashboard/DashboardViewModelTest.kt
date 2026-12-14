@@ -102,5 +102,9 @@ class DashboardViewModelTest {
         assertEquals(10, state.totalRecoveredHours) // 10 days * 60 min = 600 min -> 10 hrs
         val expectedSavings = String.format(java.util.Locale.getDefault(), "$%.2f", 100.0)
         assertEquals(expectedSavings, state.totalSavingsFormatted)
+
+        prefsRepo.updateCurrency(CurrencySymbol.GBP)
+        val updatedState = viewModel.uiState.first { it.totalSavingsFormatted.startsWith("£") }
+        assertEquals("£", updatedState.totalSavingsFormatted.take(1))
     }
 }
