@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.soberflow.domain.model.TimerStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -27,7 +26,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val DARK_THEME_ENABLED_KEY = booleanPreferencesKey("dark_theme_enabled")
         val IS_FIRST_LAUNCH_KEY = booleanPreferencesKey("is_first_launch")
         val SELECTED_COUNTER_ID_KEY = androidx.datastore.preferences.core.longPreferencesKey("selected_counter_id")
-        val TIMER_STYLE_KEY = stringPreferencesKey("timer_style")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -47,8 +45,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
             val isDarkThemeEnabled = preferences[DARK_THEME_ENABLED_KEY]
             val isFirstLaunch = preferences[IS_FIRST_LAUNCH_KEY] ?: true
             val selectedCounterId = preferences[SELECTED_COUNTER_ID_KEY]
-            val timerStyleStr = preferences[TIMER_STYLE_KEY]
-            val timerStyle = TimerStyle.fromString(timerStyleStr)
 
             UserPreferences(
                 currency = currency,
@@ -57,8 +53,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 notificationMinute = notificationMinute,
                 isDarkThemeEnabled = isDarkThemeEnabled,
                 isFirstLaunch = isFirstLaunch,
-                selectedCounterId = selectedCounterId,
-                timerStyle = timerStyle
+                selectedCounterId = selectedCounterId
             )
         }
 
@@ -98,12 +93,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun updateSelectedCounterId(counterId: Long) {
         dataStore.edit { preferences ->
             preferences[SELECTED_COUNTER_ID_KEY] = counterId
-        }
-    }
-
-    suspend fun updateTimerStyle(style: TimerStyle) {
-        dataStore.edit { preferences ->
-            preferences[TIMER_STYLE_KEY] = style.name
         }
     }
 }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,14 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.soberflow.domain.model.SobrietyStats
-import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.ui.theme.PrimaryDeep
-import java.util.Locale
 
 @Composable
 fun SobrietyProgressCard(
     stats: SobrietyStats,
-    timerStyle: TimerStyle = TimerStyle.DIGITAL_STANDARD,
     modifier: Modifier = Modifier
 ) {
     val timeElapsed = stats.timeElapsed
@@ -62,6 +58,15 @@ fun SobrietyProgressCard(
                 "${formatUnit(timeElapsed.minutes, "minuto", "minutos")} y " +
                 "${formatUnit(timeElapsed.seconds, "segundo", "segundos")}."
     }
+
+    // Armonía del Color:
+    // Modo < 1 año: Armonía análoga (Esmeralda -> Turquesa -> Azul cerúleo -> Índigo suave) que transita desde la estabilidad del hábito hasta el pulso inmediato.
+    // Modo >= 1 año: Acento complementario dividido introduciendo Ámbar Dorado en la barra principal de Años para celebrar el hito del año de sobriedad.
+    val emeraldGradient = listOf(Color(0xFF147A5E), Color(0xFF24A884))
+    val turquoiseGradient = listOf(Color(0xFF136F82), Color(0xFF219BB3))
+    val ceruleanGradient = listOf(Color(0xFF225E96), Color(0xFF3482C7))
+    val indigoGradient = listOf(Color(0xFF454F96), Color(0xFF6572C4))
+    val goldenAmberGradient = listOf(Color(0xFF8F6518), Color(0xFFC2902E))
 
     Card(
         modifier = modifier
@@ -104,187 +109,87 @@ fun SobrietyProgressCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Render according to selected TimerStyle (HU-27)
-            when (timerStyle) {
-                TimerStyle.DIGITAL_STANDARD -> {
-                    DigitalStandardTimer(stats = stats, hasReachedOneYear = hasReachedOneYear)
-                }
-                TimerStyle.CIRCULAR_PROGRESS -> {
-                    CircularProgressTimer(stats = stats)
-                }
-                TimerStyle.MINIMALIST -> {
-                    MinimalistTimer(stats = stats)
-                }
+            if (!hasReachedOneYear) {
+                val days = timeElapsed.days
+                val daysFraction = if (days < 30) (days / 30f) else (days / 365f)
+                val hoursFraction = timeElapsed.hours / 24f
+                val minutesFraction = timeElapsed.minutes / 60f
+                val secondsFraction = timeElapsed.seconds / 60f
+
+                SlantedProgressBar(
+                    label = formatUnit(days, "día", "días"),
+                    fraction = daysFraction,
+                    gradientColors = emeraldGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(timeElapsed.hours, "hora", "horas"),
+                    fraction = hoursFraction,
+                    gradientColors = turquoiseGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(timeElapsed.minutes, "minuto", "minutos"),
+                    fraction = minutesFraction,
+                    gradientColors = ceruleanGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(timeElapsed.seconds, "segundo", "segundos"),
+                    fraction = secondsFraction,
+                    gradientColors = indigoGradient
+                )
+            } else {
+                val yearsVal = timeElapsed.years
+                val monthsVal = timeElapsed.months
+                val remDaysVal = timeElapsed.remainingDays
+                val hoursVal = timeElapsed.hours
+
+                val yearProgressFraction = ((monthsVal * 30 + remDaysVal) / 365f).coerceIn(0.15f, 1.0f)
+                val monthFraction = monthsVal / 12f
+                val dayFraction = remDaysVal / timeElapsed.daysInCurrentMonth.toFloat()
+                val hourFraction = hoursVal / 24f
+
+                SlantedProgressBar(
+                    label = formatUnit(yearsVal.toLong(), "año", "años"),
+                    fraction = yearProgressFraction,
+                    gradientColors = goldenAmberGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(monthsVal.toLong(), "mes", "meses"),
+                    fraction = monthFraction,
+                    gradientColors = emeraldGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(remDaysVal.toLong(), "día", "días"),
+                    fraction = dayFraction,
+                    gradientColors = turquoiseGradient
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SlantedProgressBar(
+                    label = formatUnit(hoursVal, "hora", "horas"),
+                    fraction = hourFraction,
+                    gradientColors = ceruleanGradient
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "${timeElapsed.minutes} min · ${timeElapsed.seconds} seg",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun DigitalStandardTimer(stats: SobrietyStats, hasReachedOneYear: Boolean) {
-    val timeElapsed = stats.timeElapsed
-    val emeraldGradient = listOf(Color(0xFF147A5E), Color(0xFF24A884))
-    val turquoiseGradient = listOf(Color(0xFF136F82), Color(0xFF219BB3))
-    val ceruleanGradient = listOf(Color(0xFF225E96), Color(0xFF3482C7))
-    val indigoGradient = listOf(Color(0xFF454F96), Color(0xFF6572C4))
-    val goldenAmberGradient = listOf(Color(0xFF8F6518), Color(0xFFC2902E))
-
-    if (!hasReachedOneYear) {
-        val days = timeElapsed.days
-        val daysFraction = if (days < 30) (days / 30f) else (days / 365f)
-        val hoursFraction = timeElapsed.hours / 24f
-        val minutesFraction = timeElapsed.minutes / 60f
-        val secondsFraction = timeElapsed.seconds / 60f
-
-        SlantedProgressBar(
-            label = formatUnit(days, "día", "días"),
-            fraction = daysFraction,
-            gradientColors = emeraldGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(timeElapsed.hours, "hora", "horas"),
-            fraction = hoursFraction,
-            gradientColors = turquoiseGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(timeElapsed.minutes, "minuto", "minutos"),
-            fraction = minutesFraction,
-            gradientColors = ceruleanGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(timeElapsed.seconds, "segundo", "segundos"),
-            fraction = secondsFraction,
-            gradientColors = indigoGradient
-        )
-    } else {
-        val yearsVal = timeElapsed.years
-        val monthsVal = timeElapsed.months
-        val remDaysVal = timeElapsed.remainingDays
-        val hoursVal = timeElapsed.hours
-
-        val yearProgressFraction = ((monthsVal * 30 + remDaysVal) / 365f).coerceIn(0.15f, 1.0f)
-        val monthFraction = monthsVal / 12f
-        val dayFraction = remDaysVal / timeElapsed.daysInCurrentMonth.toFloat()
-        val hourFraction = hoursVal / 24f
-
-        SlantedProgressBar(
-            label = formatUnit(yearsVal.toLong(), "año", "años"),
-            fraction = yearProgressFraction,
-            gradientColors = goldenAmberGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(monthsVal.toLong(), "mes", "meses"),
-            fraction = monthFraction,
-            gradientColors = emeraldGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(remDaysVal.toLong(), "día", "días"),
-            fraction = dayFraction,
-            gradientColors = turquoiseGradient
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        SlantedProgressBar(
-            label = formatUnit(hoursVal, "hora", "horas"),
-            fraction = hourFraction,
-            gradientColors = ceruleanGradient
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "${timeElapsed.minutes} min · ${timeElapsed.seconds} seg",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color.White.copy(alpha = 0.8f)
-        )
-    }
-}
-
-@Composable
-private fun CircularProgressTimer(stats: SobrietyStats) {
-    val timeElapsed = stats.timeElapsed
-    val totalSecondsToday = timeElapsed.seconds + timeElapsed.minutes * 60 + timeElapsed.hours * 3600
-    val progress = (totalSecondsToday % 60) / 60f
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(500),
-        label = "circularProgress"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(140.dp)) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.2f),
-                radius = size.minDimension / 2f,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 12.dp.toPx())
-            )
-            drawArc(
-                color = Color(0xFF56D6C2),
-                startAngle = -90f,
-                sweepAngle = animatedProgress * 360f,
-                useCenter = false,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 12.dp.toPx(),
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                )
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "${timeElapsed.days}d ${timeElapsed.hours}h",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Text(
-                text = "${timeElapsed.minutes}m ${timeElapsed.seconds}s",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.8f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun MinimalistTimer(stats: SobrietyStats) {
-    val timeElapsed = stats.timeElapsed
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "${timeElapsed.days} DÍAS",
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Black,
-            color = Color.White
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = String.format(Locale.getDefault(), "%02d:%02d:%02d", timeElapsed.hours, timeElapsed.minutes, timeElapsed.seconds),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color.White.copy(alpha = 0.85f)
-        )
     }
 }
 
