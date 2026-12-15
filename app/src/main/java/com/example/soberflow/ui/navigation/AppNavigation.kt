@@ -58,6 +58,7 @@ fun AppNavigation(
                     settingsViewModel.onNotificationTimeSelected(hour, minute)
                 },
                 onDarkThemeToggled = settingsViewModel::onDarkThemeToggled,
+                onTimerStyleSelected = settingsViewModel::onTimerStyleSelected,
                 onStatusMessageShown = {
                     settingsViewModel.onStatusMessageShown()
                 }

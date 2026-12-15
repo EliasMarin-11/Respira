@@ -94,6 +94,7 @@ import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
+import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.domain.model.WeeklyHabitSummary
 import com.example.soberflow.domain.util.CalendarMonthUtils
 import com.example.soberflow.ui.components.AddEditCounterDialog
@@ -349,6 +350,7 @@ fun MainScreen(
                                     stats = state.activeStats,
                                     currency = state.currency,
                                     weeklyHabitSummary = state.weeklyHabitSummary,
+                                    timerStyle = state.timerStyle,
                                     onWeeklyCardClick = {
                                         coroutineScope.launch {
                                             pagerState.animateScrollToPage(1)
@@ -538,6 +540,7 @@ private fun PageInicio(
     stats: SobrietyStats?,
     currency: CurrencySymbol,
     weeklyHabitSummary: WeeklyHabitSummary,
+    timerStyle: TimerStyle = TimerStyle.DIGITAL_STANDARD,
     onWeeklyCardClick: () -> Unit,
     onRecordRelapseClick: () -> Unit,
     onEditClick: () -> Unit,
@@ -550,7 +553,8 @@ private fun PageInicio(
     ) {
         item {
             SobrietyProgressCard(
-                stats = stats ?: SobrietyStats(counterName = activeCounter.name)
+                stats = stats ?: SobrietyStats(counterName = activeCounter.name),
+                timerStyle = timerStyle
             )
         }
 

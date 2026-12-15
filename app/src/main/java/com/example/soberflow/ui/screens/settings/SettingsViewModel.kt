@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
+import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.security.BiometricAuthStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +30,7 @@ class SettingsViewModel(
             notificationHour = userPreferences.notificationHour,
             notificationMinute = userPreferences.notificationMinute,
             isDarkThemeEnabled = userPreferences.isDarkThemeEnabled,
+            timerStyle = userPreferences.timerStyle,
             isLoading = false,
             statusMessage = statusMessage
         )
@@ -72,6 +74,12 @@ class SettingsViewModel(
     fun onDarkThemeToggled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.updateDarkThemeEnabled(enabled)
+        }
+    }
+
+    fun onTimerStyleSelected(style: TimerStyle) {
+        viewModelScope.launch {
+            preferencesRepository.updateTimerStyle(style)
         }
     }
 

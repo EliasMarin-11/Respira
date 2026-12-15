@@ -90,11 +90,12 @@ class CounterViewModel(
                 }
 
                 Triple(countersList, activeCounter, Triple(activeStats, statsMap, Triple(activeCounterId, currentTimeMillis, currentEpochDay))) to
-                    userPreferences.currency
-            }.collect { (counterData, currency) ->
+                    Pair(userPreferences.currency, userPreferences.timerStyle)
+            }.collect { (counterData, prefs) ->
                 val (countersList, activeCounter, statsData) = counterData
                 val (activeStats, statsMap, idAndTime) = statsData
                 val (activeCounterId, currentTimeMillis, currentEpochDay) = idAndTime
+                val (currency, timerStyle) = prefs
 
                 val previousSelectedId = _uiState.value.selectedCounterId
                 val (currentStreak, bestStreak) = recalculateStreaks(
@@ -113,7 +114,8 @@ class CounterViewModel(
                     bestStreakDays = bestStreak,
                     currentEpochDay = currentEpochDay,
                     isLoading = false,
-                    currency = currency
+                    currency = currency,
+                    timerStyle = timerStyle
                 )
 
                 if (activeCounterId != null && activeCounterId != previousSelectedId) {
@@ -251,13 +253,7 @@ class CounterViewModel(
 
     fun updateCounter(counter: Counter) {
         viewModelScope.launch {
-            val existing = _uiState.value.counters.find { it.id == counter.id }
-            val finalCounter = if (existing != null) {
-                counter.copy(name = existing.name)
-            } else {
-                counter
-            }
-            updateCounterUseCase(finalCounter)
+            updateCounterUseCase(counter)
         }
     }
 
