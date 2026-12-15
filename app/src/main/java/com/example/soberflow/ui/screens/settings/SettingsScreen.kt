@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -63,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.example.soberflow.data.local.preferences.CurrencySymbol
-import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.security.BiometricAuthStatus
 import com.example.soberflow.ui.components.SoberFlowTimePickerDialog
 import com.example.soberflow.ui.theme.EmeraldAccent
@@ -79,7 +76,6 @@ fun SettingsScreen(
     onBiometricToggled: (Boolean, BiometricAuthStatus) -> Unit = { _, _ -> },
     onNotificationTimeSelected: (Int, Int) -> Unit = { _, _ -> },
     onDarkThemeToggled: (Boolean) -> Unit = {},
-    onTimerStyleSelected: (TimerStyle) -> Unit = {},
     onStatusMessageShown: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -240,52 +236,6 @@ fun SettingsScreen(
                                     selected = uiState.currency == currency,
                                     onClick = { onCurrencySelected(currency) },
                                     label = { Text("${currency.name} (${currency.symbol})") },
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.size(8.dp))
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SettingsIconBadge(icon = Icons.Default.AccessTime)
-                            Column(
-                                modifier = Modifier.padding(start = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = "Estilo del temporizador",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Selecciona la apariencia del reloj de sobriedad",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(start = 38.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            TimerStyle.entries.forEach { style ->
-                                FilterChip(
-                                    selected = uiState.timerStyle == style,
-                                    onClick = { onTimerStyleSelected(style) },
-                                    label = {
-                                        val label = when (style) {
-                                            TimerStyle.DIGITAL_STANDARD -> "Digital"
-                                            TimerStyle.CIRCULAR_PROGRESS -> "Anillo"
-                                            TimerStyle.MINIMALIST -> "Minimalista"
-                                        }
-                                        Text(label)
-                                    },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 )
                             }

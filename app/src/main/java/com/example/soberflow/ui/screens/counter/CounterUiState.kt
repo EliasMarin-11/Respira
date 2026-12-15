@@ -5,7 +5,6 @@ import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
-import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.domain.model.WeeklyHabitSummary
 
 /**
@@ -25,8 +24,7 @@ import com.example.soberflow.domain.model.WeeklyHabitSummary
  * @property weeklyHabitSummary Resumen de hábitos de la semana actual y racha acumulada.
  * @property currentEpochDay Número de día consecutivo actual para refresco automático a las 00:00.
  * @property isRelapseReflectionActive Indica si la pantalla de reflexión de recaída está activa (HU-23).
- * @property timerStyle Estilo visual seleccionado para el temporizador/reloj (HU-27).
- * @property currency Símbolo de moneda actual.
+ * @property currency Divisa activa para actualizar los importes de forma reactiva.
  */
 data class CounterUiState(
     val counters: List<Counter> = emptyList(),
@@ -43,6 +41,5 @@ data class CounterUiState(
     val weeklyHabitSummary: WeeklyHabitSummary = WeeklyHabitSummary(),
     val currentEpochDay: Long = 0L,
     val isRelapseReflectionActive: Boolean = false,
-    val timerStyle: TimerStyle = TimerStyle.DIGITAL_STANDARD,
     val currency: CurrencySymbol = CurrencySymbol.EUR
 )
