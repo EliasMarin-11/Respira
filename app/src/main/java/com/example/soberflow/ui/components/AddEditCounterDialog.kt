@@ -31,8 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,9 +42,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +70,7 @@ import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
 import com.example.soberflow.util.DateUtils
 import java.util.Calendar
+import java.util.TimeZone
 
 private data class ViceCategoryOption(
     val id: String,
@@ -368,70 +364,54 @@ fun AddEditCounterDialog(
     )
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedTimestamp
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { dateMillis ->
-                            val calendar = Calendar.getInstance()
-                            val currentCal = Calendar.getInstance().apply { timeInMillis = selectedTimestamp }
-                            calendar.timeInMillis = dateMillis
-                            calendar.set(Calendar.HOUR_OF_DAY, currentCal.get(Calendar.HOUR_OF_DAY))
-                            calendar.set(Calendar.MINUTE, currentCal.get(Calendar.MINUTE))
-                            selectedTimestamp = calendar.timeInMillis
-                        }
-                        showDatePicker = false
-                    }
-                ) {
-                    Text("Aceptar")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancelar")
-                }
+        CustomDatePicker(
+            initialTimestampMillis = selectedTimestamp,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { dateMillis ->
+                selectedTimestamp = combineSelectedDateAndTime(dateMillis, selectedTimestamp)
+                showDatePicker = false
             }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+        )
     }
 
     if (showTimePicker) {
         val cal = Calendar.getInstance().apply { timeInMillis = selectedTimestamp }
-        val timePickerState = rememberTimePickerState(
+        CustomTimePicker(
             initialHour = cal.get(Calendar.HOUR_OF_DAY),
             initialMinute = cal.get(Calendar.MINUTE),
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val calendar = Calendar.getInstance().apply { timeInMillis = selectedTimestamp }
-                        calendar.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                        calendar.set(Calendar.MINUTE, timePickerState.minute)
-                        selectedTimestamp = calendar.timeInMillis
-                        showTimePicker = false
-                    }
-                ) {
-                    Text("Aceptar")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Cancelar")
-                }
-            },
-            text = {
-                TimePicker(state = timePickerState)
+            title = "Hora de inicio",
+            description = "Define la hora exacta en que comenzó el contador",
+            onDismiss = { showTimePicker = false },
+            onTimeSelected = { hour, minute ->
+                selectedTimestamp = Calendar.getInstance().apply {
+                    timeInMillis = selectedTimestamp
+                    set(Calendar.HOUR_OF_DAY, hour)
+                    set(Calendar.MINUTE, minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                showTimePicker = false
             }
         )
     }
+}
+
+private fun combineSelectedDateAndTime(dateMillis: Long, timestampMillis: Long): Long {
+    val selectedDate = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        timeInMillis = dateMillis
+    }
+    val selectedTime = Calendar.getInstance().apply { timeInMillis = timestampMillis }
+    return Calendar.getInstance().apply {
+        set(
+            selectedDate.get(Calendar.YEAR),
+            selectedDate.get(Calendar.MONTH),
+            selectedDate.get(Calendar.DAY_OF_MONTH),
+            selectedTime.get(Calendar.HOUR_OF_DAY),
+            selectedTime.get(Calendar.MINUTE),
+            0
+        )
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
 }
 
 @Composable
