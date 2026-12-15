@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,7 +43,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +65,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.TimerStyle
 import com.example.soberflow.security.BiometricAuthStatus
-import com.example.soberflow.ui.components.CustomTimePicker
+import com.example.soberflow.ui.components.SoberFlowTimePickerDialog
 import com.example.soberflow.ui.theme.EmeraldAccent
 import java.util.Locale
 
@@ -320,15 +324,29 @@ fun SettingsScreen(
     }
 
     if (showTimePicker) {
-        CustomTimePicker(
+        val timePickerState = rememberTimePickerState(
             initialHour = uiState.notificationHour,
             initialMinute = uiState.notificationMinute,
-            title = "Hora del recordatorio",
-            description = "Elige cuándo recibir tu recordatorio diario",
-            onDismiss = { showTimePicker = false },
-            onTimeSelected = { hour, minute ->
-                onNotificationTimeSelected(hour, minute)
-                showTimePicker = false
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Hora del recordatorio") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onNotificationTimeSelected(timePickerState.hour, timePickerState.minute)
+                    showTimePicker = false
+                }) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancelar")
+                }
+            },
+            text = {
+                TimePicker(state = timePickerState)
             }
         )
     }
