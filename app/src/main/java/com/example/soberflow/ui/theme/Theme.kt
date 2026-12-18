@@ -12,15 +12,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = EmeraldAccent,
-    secondary = PrimaryDeep,
-    tertiary = PrimaryDark,
-    background = Color(0xFF121212),
-    surface = Color(0xFF1E1E1E),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onBackground = Color.White,
-    onSurface = Color.White
+    primary = DarkPrimary,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkSurfaceContainerHigh,
+    onPrimaryContainer = DarkTextPrimary,
+    secondary = DarkSecondary,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkSurfaceContainerHigh,
+    onSecondaryContainer = DarkTextPrimary,
+    tertiary = DarkTertiary,
+    onTertiary = DarkBackground,
+    background = DarkBackground,
+    onBackground = DarkTextPrimary,
+    surface = DarkSurface,
+    onSurface = DarkTextPrimary,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkTextSecondary,
+    surfaceContainerLowest = DarkBackground,
+    surfaceContainerLow = DarkSurfaceVariant,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainerHigh,
+    surfaceContainerHighest = DarkSurfaceContainerHighest,
+    outline = Color(0xFF4A5562),
+    outlineVariant = Color(0xFF303740)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -38,8 +52,8 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun MyApplicationCloneTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // The app-owned palette remains consistent instead of being replaced by system colors.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

@@ -27,12 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.MaterialTheme
 import com.example.soberflow.domain.model.RelapseQuotes
 import com.example.soberflow.ui.components.RelapseImages
 import com.example.soberflow.ui.theme.EmeraldAccent
@@ -49,10 +50,12 @@ import kotlinx.coroutines.delay
 @Composable
 fun RelapseReflectionScreen(
     onRestartJourney: () -> Unit,
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier
 ) {
     val quote = remember { RelapseQuotes.getRandomQuote() }
     val leafInfo = remember { RelapseImages.getRandomLeaf() }
+    val imageRes = if (isDarkTheme) leafInfo.darkDrawableRes else leafInfo.drawableRes
 
     // Imagen base más grande (200.dp) multiplicada por el factor de escala de la hoja elegida
     val baseImageSize = 200.dp
@@ -65,7 +68,7 @@ fun RelapseReflectionScreen(
     var isClosing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        // Fase 1: Fundido inicial a blanco más lento y pausado (1400 ms)
+        // Fase 1: Fundido inicial lento y pausado (1400 ms)
         screenAlpha.animateTo(1f, animationSpec = tween(1400))
 
         // Fase 2: Aparición gradual de la imagen y la frase (1000 ms)
@@ -81,7 +84,7 @@ fun RelapseReflectionScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .alpha(screenAlpha.value),
         contentAlignment = Alignment.Center
     ) {
@@ -98,7 +101,7 @@ fun RelapseReflectionScreen(
             ) {
                 // Imagen de hoja más grande con escalado dinámico (hoja cayendo y muchas hojas ocupan más espacio)
                 Image(
-                    painter = painterResource(id = leafInfo.drawableRes),
+                    painter = painterResource(id = imageRes),
                     contentDescription = "Hoja reflexiva",
                     modifier = Modifier.size(actualImageSize)
                 )
@@ -110,7 +113,7 @@ fun RelapseReflectionScreen(
                     text = quote,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Light,
-                    color = Color(0xFF2C4A44),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     lineHeight = 24.sp
                 )
@@ -127,7 +130,10 @@ fun RelapseReflectionScreen(
                             onRestartJourney()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldAccent),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -137,7 +143,7 @@ fun RelapseReflectionScreen(
                         text = "Volver a empezar",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }

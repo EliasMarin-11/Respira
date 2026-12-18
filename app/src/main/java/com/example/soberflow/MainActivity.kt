@@ -227,7 +227,9 @@ class MainActivity : FragmentActivity() {
                                             RelapseReflectionScreen(
                                                 onRestartJourney = {
                                                     counterViewModel.restartJourney()
-                                                }
+                                                },
+                                                isDarkTheme = userPreferences?.isDarkThemeEnabled
+                                                    ?: isSystemInDarkTheme()
                                             )
                                         }
                                     }

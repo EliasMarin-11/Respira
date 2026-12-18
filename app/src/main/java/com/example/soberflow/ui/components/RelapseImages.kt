@@ -8,6 +8,7 @@ import com.example.soberflow.R
  */
 data class LeafImageInfo(
     @DrawableRes val drawableRes: Int,
+    @DrawableRes val darkDrawableRes: Int,
     val sizeMultiplier: Float = 1.0f
 )
 
@@ -17,11 +18,31 @@ data class LeafImageInfo(
 object RelapseImages {
     fun getRandomLeaf(): LeafImageInfo {
         val leaves = listOf(
-            LeafImageInfo(R.drawable.hoja_2, sizeMultiplier = 1.0f),
-            LeafImageInfo(R.drawable.hoja_3, sizeMultiplier = 1.0f),
-            LeafImageInfo(R.drawable.hoja_arbol, sizeMultiplier = 1.0f),
-            LeafImageInfo(R.drawable.hoja_cayendo, sizeMultiplier = 1.45f), // Ocupa más espacio
-            LeafImageInfo(R.drawable.muchas_hojas, sizeMultiplier = 1.45f)  // Ocupa más espacio
+            LeafImageInfo(
+                R.drawable.hoja_2,
+                R.drawable.hoja_2_modo_oscuro,
+                sizeMultiplier = 1.0f
+            ),
+            LeafImageInfo(
+                R.drawable.hoja_3,
+                R.drawable.hoja_3_modo_oscuro,
+                sizeMultiplier = 1.0f
+            ),
+            LeafImageInfo(
+                R.drawable.hoja_arbol,
+                R.drawable.hoja_arbol_modo_oscuro,
+                sizeMultiplier = 1.0f
+            ),
+            LeafImageInfo(
+                R.drawable.hoja_cayendo,
+                R.drawable.hoja_cayendo_modo_oscuro,
+                sizeMultiplier = 1.45f
+            ),
+            LeafImageInfo(
+                R.drawable.muchas_hojas,
+                R.drawable.muchas_hojas_modo_oscuro,
+                sizeMultiplier = 1.45f
+            )
         )
         return leaves.random()
     }

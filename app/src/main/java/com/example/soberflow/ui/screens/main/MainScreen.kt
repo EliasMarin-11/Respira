@@ -110,8 +110,6 @@ import com.example.soberflow.ui.theme.BackgroundLight
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MintaContainer
 import com.example.soberflow.ui.theme.PrimaryDeep
-import com.example.soberflow.ui.theme.StreakOrangeText
-import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
@@ -148,7 +146,7 @@ fun MainScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -281,7 +279,7 @@ fun MainScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundLight)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         bottomBar = {
@@ -500,7 +498,7 @@ fun MainScreen(
                     }
                 },
                 shape = RoundedCornerShape(24.dp),
-                containerColor = Color.White
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             )
         }
 
@@ -562,7 +560,7 @@ private fun PageInicio(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     border = BorderStroke(1.dp, SurfaceBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -588,7 +586,7 @@ private fun PageInicio(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     border = BorderStroke(1.dp, SurfaceBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -627,7 +625,10 @@ private fun PageInicio(
             ) {
                 Button(
                     onClick = onRecordRelapseClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = StreakPeachBg, contentColor = StreakOrangeText),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -773,7 +774,7 @@ private fun PageHabits(
                 }
             },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     }
 }
@@ -834,7 +835,7 @@ private fun PageCalendario(
                     text = "Calendario de Progreso",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -854,7 +855,10 @@ private fun PageCalendario(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 border = BorderStroke(1.dp, SurfaceBorder),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -885,7 +889,7 @@ private fun PageCalendario(
                             text = formattedMonthYear,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         IconButton(
@@ -903,7 +907,11 @@ private fun PageCalendario(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
-                                tint = if (!isCurrentMonthDisplayed) PrimaryDeep else TextSecondary.copy(alpha = 0.3f)
+                                tint = if (!isCurrentMonthDisplayed) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
                     }
@@ -920,7 +928,7 @@ private fun PageCalendario(
                                 text = dayName,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.width(36.dp),
                                 textAlign = TextAlign.Center
                             )
@@ -940,6 +948,7 @@ private fun PageCalendario(
                                 week.forEach { dayInfo ->
                                     CalendarDayCell(
                                         dayInfo = dayInfo,
+                                        isSelected = selectedDayDetail == dayInfo,
                                         onClick = { selectedDayDetail = dayInfo }
                                     )
                                 }
@@ -956,7 +965,7 @@ private fun PageCalendario(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         LegendItem(color = EmeraldAccent, label = "Sobrio completado")
-                        LegendItem(color = StreakOrangeText, label = "Recaída")
+                        LegendItem(color = MaterialTheme.colorScheme.secondary, label = "Recaída")
                         LegendItem(color = PrimaryDeep, label = "Hoy (en curso)")
                     }
                 }
@@ -978,7 +987,7 @@ private fun PageCalendario(
                         text = "Historial de Recaídas (${relapses.size})",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Button(
@@ -1043,7 +1052,10 @@ private fun StreaksSummaryCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         border = BorderStroke(1.dp, SurfaceBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -1078,7 +1090,7 @@ private fun StreaksSummaryCard(
                     text = "${currentStreakDays}d",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = EmeraldAccent
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -1113,7 +1125,7 @@ private fun StreaksSummaryCard(
                     text = "${bestStreakDays}d",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = PrimaryDeep
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -1123,33 +1135,35 @@ private fun StreaksSummaryCard(
 @Composable
 private fun CalendarDayCell(
     dayInfo: CalendarDayInfo,
+    isSelected: Boolean,
     onClick: () -> Unit
 ) {
     val isOutsideCurrentMonth = !dayInfo.isCurrentMonth
+    val colorScheme = MaterialTheme.colorScheme
     val bgColor = when {
         isOutsideCurrentMonth -> Color.Transparent
-        dayInfo.hasRelapse -> StreakPeachBg
-        dayInfo.isSober -> EmeraldAccent
+        isSelected -> colorScheme.primaryContainer
+        dayInfo.isToday -> colorScheme.primaryContainer
+        dayInfo.hasRelapse -> colorScheme.secondaryContainer
+        dayInfo.isSober -> colorScheme.tertiaryContainer
         else -> Color.Transparent
     }
 
-    val textColor = if (isOutsideCurrentMonth) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-    } else {
-        when {
-            dayInfo.hasRelapse -> StreakOrangeText
-            dayInfo.isSober -> Color.White
-            else -> TextPrimary
-        }
+    val textColor = when {
+        isOutsideCurrentMonth -> colorScheme.onSurfaceVariant
+        isSelected || dayInfo.isToday -> colorScheme.onPrimaryContainer
+        dayInfo.hasRelapse -> colorScheme.onSecondaryContainer
+        dayInfo.isSober -> colorScheme.onTertiaryContainer
+        else -> colorScheme.onSurface
     }
 
-    val border = if (isOutsideCurrentMonth) {
-        null
-    } else if (dayInfo.isToday) {
-        BorderStroke(2.dp, PrimaryDeep)
-    } else if (dayInfo.hasRelapse) {
-        BorderStroke(1.dp, StreakOrangeText)
-    } else null
+    val border = when {
+        isOutsideCurrentMonth -> null
+        isSelected -> BorderStroke(2.dp, colorScheme.primary)
+        dayInfo.isToday -> BorderStroke(2.dp, colorScheme.primary)
+        dayInfo.hasRelapse -> BorderStroke(1.dp, colorScheme.secondary)
+        else -> null
+    }
 
     Box(
         modifier = Modifier
@@ -1205,7 +1219,7 @@ private fun DayDetailDialog(
                 text = formattedDate,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
@@ -1219,7 +1233,7 @@ private fun DayDetailDialog(
                                 text = "Recaída Registrada",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StreakOrangeText
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         }
 
@@ -1232,14 +1246,17 @@ private fun DayDetailDialog(
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = StreakPeachBg)
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
                                         text = "Hora: $formattedTime - Detonante: ${relapse.trigger}",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = StreakOrangeText
+                                        color = MaterialTheme.colorScheme.secondary
                                     )
                                     if (relapse.note.isNotBlank()) {
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -1303,11 +1320,16 @@ private fun DayDetailDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDeep)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Cerrar")
             }
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(24.dp)
     )
 }
 
@@ -1318,7 +1340,10 @@ private fun RelapseItemCard(relapse: Relapse) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         border = BorderStroke(1.dp, SurfaceBorder)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1336,7 +1361,7 @@ private fun RelapseItemCard(relapse: Relapse) {
                     text = "Detonante: ${relapse.trigger}",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = StreakOrangeText
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
 

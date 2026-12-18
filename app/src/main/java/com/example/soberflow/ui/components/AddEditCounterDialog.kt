@@ -69,7 +69,6 @@ import com.example.soberflow.domain.model.Counter
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MintaContainer
 import com.example.soberflow.ui.theme.PrimaryDeep
-import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.SurfaceBorder
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
@@ -363,7 +362,7 @@ fun AddEditCounterDialog(
             }
         },
         shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
     )
 
@@ -557,7 +556,10 @@ private fun StepDateTimeSelection(
 
         Button(
             onClick = onSetNowClick,
-            colors = ButtonDefaults.buttonColors(containerColor = StreakPeachBg, contentColor = PrimaryDeep),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
