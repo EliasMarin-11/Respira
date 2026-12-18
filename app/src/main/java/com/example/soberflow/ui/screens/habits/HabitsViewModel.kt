@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.toDomain
 import com.example.soberflow.domain.repository.HabitRepository
+import com.example.soberflow.domain.util.HabitCompletionUtils
+import com.example.soberflow.util.DateUtils
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -22,28 +25,37 @@ data class HabitsUiState(
 
 class HabitsViewModel(
     private val habitRepository: HabitRepository,
+    currentEpochDayFlow: Flow<Long> = DateUtils.currentEpochDayFlow(),
 ) : ViewModel() {
 
-    val uiState: StateFlow<HabitsUiState> = habitRepository.getAllHabits()
-        .map { entities ->
-            val habitsList = entities.map { it.toDomain() }
-            val completed = habitsList.count { it.isCompletedToday }
-            val total = habitsList.size
-            val fraction = if (total > 0) completed.toFloat() / total.toFloat() else 0f
-
-            HabitsUiState(
-                habits = habitsList,
-                completedCount = completed,
-                totalCount = total,
-                progressFraction = fraction,
-                isLoading = false,
-            )
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = HabitsUiState(isLoading = true),
+    val uiState: StateFlow<HabitsUiState> = combine(
+        habitRepository.getAllHabits(),
+        habitRepository.getAllHabitLogs(),
+        currentEpochDayFlow
+    ) { entities, logs, todayEpochDay ->
+        val completedTodayIds = HabitCompletionUtils.completedHabitIdsOn(
+            logs = logs,
+            dateEpochDay = todayEpochDay
         )
+        val habitsList = entities.map { entity ->
+            entity.toDomain(isCompletedToday = entity.id in completedTodayIds)
+        }
+        val completed = habitsList.count { it.isCompletedToday }
+        val total = habitsList.size
+        val fraction = if (total > 0) completed.toFloat() / total.toFloat() else 0f
+
+        HabitsUiState(
+            habits = habitsList,
+            completedCount = completed,
+            totalCount = total,
+            progressFraction = fraction,
+            isLoading = false,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = HabitsUiState(isLoading = true),
+    )
 
     fun onHabitCheckedChange(habitId: Long, currentStatus: Boolean) {
         viewModelScope.launch {

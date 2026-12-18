@@ -7,6 +7,8 @@ import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.entity.TrackingType
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
+import com.example.soberflow.domain.model.DailyRecordStatus
 import com.example.soberflow.domain.model.DayHabitStatus
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
@@ -14,8 +16,11 @@ import com.example.soberflow.domain.model.WeeklyDayProgress
 import com.example.soberflow.domain.model.WeeklyHabitSummary
 import com.example.soberflow.domain.model.toDomain
 import com.example.soberflow.domain.repository.CounterRepository
+import com.example.soberflow.domain.repository.DailyRecordRepository
 import com.example.soberflow.domain.repository.HabitRepository
 import com.example.soberflow.domain.repository.RelapseRepository
+import com.example.soberflow.domain.util.HabitCompletionUtils
+import com.example.soberflow.domain.util.SobrietyStreakUtils
 import com.example.soberflow.domain.usecase.AddCounterUseCase
 import com.example.soberflow.domain.usecase.CalculateSobrietyStatsUseCase
 import com.example.soberflow.domain.usecase.DeleteCounterUseCase
@@ -32,7 +37,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -42,7 +49,7 @@ import kotlinx.coroutines.launch
  * los hábitos y recaídas específicos del contador seleccionado.
  */
 class CounterViewModel(
-    getCountersUseCase: GetCountersUseCase,
+    private val getCountersUseCase: GetCountersUseCase,
     private val addCounterUseCase: AddCounterUseCase,
     private val updateCounterUseCase: UpdateCounterUseCase,
     private val deleteCounterUseCase: DeleteCounterUseCase,
@@ -50,6 +57,7 @@ class CounterViewModel(
     private val recordRelapseUseCase: RecordRelapseUseCase,
     private val habitRepository: HabitRepository,
     private val relapseRepository: RelapseRepository,
+    private val dailyRecordRepository: DailyRecordRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     tickerFlow: Flow<Long> = flow {
         emit(System.currentTimeMillis())
@@ -65,6 +73,9 @@ class CounterViewModel(
 
     private var habitsJob: Job? = null
     private var relapsesJob: Job? = null
+    private val currentEpochDayFlow = tickerFlow
+        .map(DateUtils::currentEpochDay)
+        .distinctUntilChanged()
 
     init {
         viewModelScope.launch {
@@ -97,20 +108,12 @@ class CounterViewModel(
                 val (activeCounterId, currentTimeMillis, currentEpochDay) = idAndTime
 
                 val previousSelectedId = _uiState.value.selectedCounterId
-                val (currentStreak, bestStreak) = recalculateStreaks(
-                    activeCounter,
-                    _uiState.value.relapses,
-                    currentTimeMillis
-                )
-
                 _uiState.value = _uiState.value.copy(
                     counters = countersList,
                     selectedCounterId = activeCounterId,
                     selectedCounter = activeCounter,
                     activeStats = activeStats,
                     statsMap = statsMap,
-                    currentStreakDays = currentStreak,
-                    bestStreakDays = bestStreak,
                     currentEpochDay = currentEpochDay,
                     isLoading = false,
                     currency = currency
@@ -128,10 +131,17 @@ class CounterViewModel(
         habitsJob = viewModelScope.launch {
             combine(
                 habitRepository.getHabitsByCounter(counterId),
-                habitRepository.getHabitLogsByCounter(counterId)
-            ) { habitEntities, logEntities ->
-                val habitsList = habitEntities.map { it.toDomain() }
-                val summary = calculateWeeklySummary(habitsList, logEntities)
+                habitRepository.getHabitLogsByCounter(counterId),
+                currentEpochDayFlow
+            ) { habitEntities, logEntities, todayEpochDay ->
+                val completedTodayIds = HabitCompletionUtils.completedHabitIdsOn(
+                    logs = logEntities,
+                    dateEpochDay = todayEpochDay
+                )
+                val habitsList = habitEntities.map { entity ->
+                    entity.toDomain(isCompletedToday = entity.id in completedTodayIds)
+                }
+                val summary = calculateWeeklySummary(habitsList, logEntities, todayEpochDay)
                 Pair(habitsList, summary)
             }.collect { (habitsList, summary) ->
                 _uiState.value = _uiState.value.copy(
@@ -143,49 +153,60 @@ class CounterViewModel(
 
         relapsesJob?.cancel()
         relapsesJob = viewModelScope.launch {
-            relapseRepository.getRelapsesByCounter(counterId).collect { relapsesList ->
-                val (currentStreak, bestStreak) = recalculateStreaks(
-                    _uiState.value.selectedCounter,
-                    relapsesList
+            combine(
+                relapseRepository.getRelapsesByCounter(counterId),
+                dailyRecordRepository.getRecordsByCounter(counterId),
+                getCountersUseCase(),
+                currentEpochDayFlow
+            ) { relapses, savedRecords, counters, todayEpochDay ->
+                val counter = counters.firstOrNull { it.id == counterId }
+                    ?: return@combine null
+                val relapseEpochDays = relapses.map { DateUtils.currentEpochDay(it.timestamp) }.toSet()
+                val firstRecordDay = listOfNotNull(
+                    DateUtils.currentEpochDay(counter.startDate),
+                    relapseEpochDays.minOrNull(),
+                    savedRecords.minOfOrNull { it.dateEpochDay }
+                ).minOrNull() ?: todayEpochDay
+                val lastCompletedDay = todayEpochDay - 1
+                val consolidatedRecords = if (firstRecordDay <= lastCompletedDay) {
+                    (firstRecordDay..lastCompletedDay).map { epochDay ->
+                        DailyRecord(
+                            counterId = counterId,
+                            dateEpochDay = epochDay,
+                            status = if (epochDay in relapseEpochDays) {
+                                DailyRecordStatus.HAS_RELAPSE
+                            } else {
+                                DailyRecordStatus.IS_SOBER
+                            }
+                        )
+                    }
+                } else {
+                    emptyList()
+                }
+                val savedRecordsByDay = savedRecords.associateBy { it.dateEpochDay }
+                dailyRecordRepository.saveRecords(
+                    consolidatedRecords.filter { savedRecordsByDay[it.dateEpochDay] != it }
                 )
 
+                val recordsByDay = savedRecordsByDay.toMutableMap()
+                consolidatedRecords.forEach { recordsByDay[it.dateEpochDay] = it }
+                val dailyRecords = recordsByDay.values.sortedBy { it.dateEpochDay }
+                val (currentStreak, bestStreak) = SobrietyStreakUtils.calculateStreaks(
+                    records = dailyRecords,
+                    todayEpochDay = todayEpochDay,
+                    hasRelapseToday = todayEpochDay in relapseEpochDays
+                )
+                Triple(relapses, dailyRecords, currentStreak to bestStreak)
+            }.collect { result ->
+                val (relapses, dailyRecords, streaks) = result ?: return@collect
                 _uiState.value = _uiState.value.copy(
-                    relapses = relapsesList,
-                    currentStreakDays = currentStreak,
-                    bestStreakDays = bestStreak
+                    relapses = relapses,
+                    dailyRecords = dailyRecords,
+                    currentStreakDays = streaks.first,
+                    bestStreakDays = streaks.second
                 )
             }
         }
-    }
-
-    private fun recalculateStreaks(
-        activeCounter: Counter?,
-        relapses: List<Relapse>,
-        currentTimeMillis: Long = System.currentTimeMillis()
-    ): Pair<Long, Long> {
-        if (activeCounter == null) return Pair(0L, 0L)
-
-        val sortedRelapses = relapses.sortedBy { it.timestamp }
-        val earliestStart = (sortedRelapses.map { it.timestamp } + activeCounter.startDate).minOrNull()
-            ?: activeCounter.startDate
-
-        val periods = mutableListOf<Long>()
-        var startMs = earliestStart
-
-        for (relapse in sortedRelapses) {
-            val durationMs = (relapse.timestamp - startMs).coerceAtLeast(0L)
-            val days = durationMs / (1000 * 60 * 60 * 24)
-            periods.add(days)
-            startMs = relapse.timestamp
-        }
-
-        val currentDurationMs = (currentTimeMillis - startMs).coerceAtLeast(0L)
-        val currentDays = currentDurationMs / (1000 * 60 * 60 * 24)
-        periods.add(currentDays)
-
-        val bestDays = periods.maxOrNull() ?: 0L
-
-        return Pair(currentDays, bestDays)
     }
 
     fun selectCounter(counterId: Long) {
@@ -284,12 +305,7 @@ class CounterViewModel(
     }
 
     fun restartJourney() {
-        val activeCounter = _uiState.value.selectedCounter ?: return
-        viewModelScope.launch {
-            val updatedCounter = activeCounter.copy(startDate = System.currentTimeMillis())
-            updateCounterUseCase(updatedCounter)
-            _uiState.value = _uiState.value.copy(isRelapseReflectionActive = false)
-        }
+        _uiState.value = _uiState.value.copy(isRelapseReflectionActive = false)
     }
 
     companion object {
@@ -367,6 +383,7 @@ class CounterViewModelFactory(
     private val recordRelapseUseCase: RecordRelapseUseCase,
     private val habitRepository: HabitRepository,
     private val relapseRepository: RelapseRepository,
+    private val dailyRecordRepository: DailyRecordRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModelProvider.Factory {
 
@@ -382,6 +399,7 @@ class CounterViewModelFactory(
                 recordRelapseUseCase,
                 habitRepository,
                 relapseRepository,
+                dailyRecordRepository,
                 userPreferencesRepository
             ) as T
         }

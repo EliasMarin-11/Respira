@@ -1,6 +1,10 @@
 package com.example.soberflow.util
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -17,6 +21,24 @@ object DateUtils {
         val offset = TimeZone.getDefault().getOffset(timeMillis)
         return (timeMillis + offset) / 86_400_000L
     }
+
+    fun currentEpochDayFlow() = flow {
+        while (true) {
+            val now = System.currentTimeMillis()
+            emit(currentEpochDay(now))
+            delay((nextLocalDayStartMillis(now) - now).coerceAtLeast(1L))
+        }
+    }.distinctUntilChanged()
+
+    fun nextLocalDayStartMillis(timeMillis: Long): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = timeMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_MONTH, 1)
+        }.timeInMillis
 
     /**
      * Devuelve la lista de los 7 días de la semana actual (de Lunes a Domingo) en epoch days.

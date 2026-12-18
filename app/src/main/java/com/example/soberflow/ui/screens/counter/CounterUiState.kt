@@ -2,6 +2,7 @@ package com.example.soberflow.ui.screens.counter
 
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
@@ -33,6 +34,7 @@ data class CounterUiState(
     val activeStats: SobrietyStats? = null,
     val habits: List<Habit> = emptyList(),
     val relapses: List<Relapse> = emptyList(),
+    val dailyRecords: List<DailyRecord> = emptyList(),
     val currentStreakDays: Long = 0L,
     val bestStreakDays: Long = 0L,
     val selectedTab: Int = 0,
