@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val onNotificationTimeChanged: (Int, Int) -> Unit = { _, _ -> }
 ) : ViewModel() {
 
     private val _statusMessage = MutableStateFlow<String?>(null)
@@ -63,6 +64,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 preferencesRepository.updateNotificationTime(hour, minute)
+                onNotificationTimeChanged(hour, minute)
             } catch (e: IllegalArgumentException) {
                 _statusMessage.value = e.message ?: "Hora o minuto no válido."
             }
@@ -81,12 +83,13 @@ class SettingsViewModel(
 }
 
 class SettingsViewModelFactory(
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val onNotificationTimeChanged: (Int, Int) -> Unit = { _, _ -> }
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
-            return SettingsViewModel(preferencesRepository) as T
+            return SettingsViewModel(preferencesRepository, onNotificationTimeChanged) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

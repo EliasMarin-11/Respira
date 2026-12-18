@@ -126,7 +126,10 @@ class SettingsViewModelTest {
     @Test
     fun updatingNotificationTimeReflectsNewValueInUiStateAndPersistsToDataStore() = runTest {
         val repository = createRepository(backgroundScope)
-        val viewModel = SettingsViewModel(repository)
+        var scheduledTime: Pair<Int, Int>? = null
+        val viewModel = SettingsViewModel(repository) { hour, minute ->
+            scheduledTime = hour to minute
+        }
         awaitLoadedState(viewModel)
 
         viewModel.onNotificationTimeSelected(8, 30)
@@ -138,6 +141,7 @@ class SettingsViewModelTest {
         val persistedPrefs = repository.userPreferencesFlow.first()
         assertEquals(8, persistedPrefs.notificationHour)
         assertEquals(30, persistedPrefs.notificationMinute)
+        assertEquals(8 to 30, scheduledTime)
     }
 
     @Test

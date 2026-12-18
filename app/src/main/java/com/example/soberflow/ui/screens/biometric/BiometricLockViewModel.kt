@@ -25,10 +25,12 @@ class BiometricLockViewModel(
     val state: StateFlow<BiometricGateState> = _state.asStateFlow()
 
     private var isSessionUnlocked = false
+    private var isBiometricEnabled = false
 
     init {
         viewModelScope.launch {
             preferencesRepository.userPreferencesFlow.collect { preferences ->
+                isBiometricEnabled = preferences.isBiometricEnabled
                 if (isSessionUnlocked) {
                     _state.value = BiometricGateState.Unlocked
                 } else {
@@ -68,12 +70,18 @@ class BiometricLockViewModel(
     }
 
     fun lockIfEnabled() {
+        if (!isBiometricEnabled) {
+            isSessionUnlocked = true
+            _state.value = BiometricGateState.Unlocked
+            return
+        }
+
         isSessionUnlocked = false
+        _state.value = BiometricGateState.Locked()
         viewModelScope.launch {
             val preferences = preferencesRepository.userPreferencesFlow.first()
-            if (preferences.isBiometricEnabled) {
-                _state.value = BiometricGateState.Locked()
-            } else {
+            isBiometricEnabled = preferences.isBiometricEnabled
+            if (!preferences.isBiometricEnabled) {
                 isSessionUnlocked = true
                 _state.value = BiometricGateState.Unlocked
             }

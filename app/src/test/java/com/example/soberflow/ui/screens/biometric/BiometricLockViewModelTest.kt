@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -115,6 +116,38 @@ class BiometricLockViewModelTest {
         val unavailableState = viewModel.state.value
         assertTrue(unavailableState is BiometricGateState.Locked)
         assertEquals("Biometría no disponible", (unavailableState as BiometricGateState.Locked).errorMessage)
+    }
+
+    @Test
+    fun lockIfEnabledRelocksSessionAfterSuccessfulAuthentication() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val repository = createRepository(backgroundScope)
+        repository.updateBiometricEnabled(true)
+
+        val viewModel = BiometricLockViewModel(repository)
+        awaitNonLoadingState(viewModel)
+        viewModel.onAuthResult(BiometricAuthResult.Success)
+        assertEquals(BiometricGateState.Unlocked, viewModel.state.value)
+
+        viewModel.lockIfEnabled()
+        advanceUntilIdle()
+
+        assertTrue(
+            "Expected lock after backgrounding, was ${viewModel.state.value}",
+            viewModel.state.value is BiometricGateState.Locked
+        )
+    }
+
+    @Test
+    fun lockIfEnabledKeepsSessionUnlockedWhenBiometricIsDisabled() = runTest {
+        val repository = createRepository(backgroundScope)
+        repository.updateBiometricEnabled(false)
+
+        val viewModel = BiometricLockViewModel(repository)
+        awaitNonLoadingState(viewModel)
+        viewModel.lockIfEnabled()
+
+        assertEquals(BiometricGateState.Unlocked, viewModel.state.value)
     }
 
     @Test
