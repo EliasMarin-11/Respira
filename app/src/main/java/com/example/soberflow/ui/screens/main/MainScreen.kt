@@ -1075,8 +1075,6 @@ private fun StreaksSummaryCard(
                     }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("⚡", fontSize = 16.sp)
-                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "RACHA ACTUAL",
                         fontSize = 11.sp,
@@ -1110,8 +1108,6 @@ private fun StreaksSummaryCard(
                     }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🏆", fontSize = 16.sp)
-                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "MEJOR RACHA",
                         fontSize = 11.sp,
