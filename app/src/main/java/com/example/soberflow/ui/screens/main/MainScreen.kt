@@ -82,6 +82,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.domain.model.CalendarDayInfo
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
 import com.example.soberflow.domain.model.Habit
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.model.SobrietyStats
@@ -403,6 +405,7 @@ fun MainScreen(
                                 PageCalendario(
                                     activeCounter = activeCounter,
                                     relapses = state.relapses,
+                                    dailyRecords = state.dailyRecords,
                                     currentStreakDays = state.currentStreakDays,
                                     bestStreakDays = state.bestStreakDays,
                                     currentEpochDay = state.currentEpochDay,
@@ -788,6 +791,7 @@ private fun PageHabits(
 private fun PageCalendario(
     activeCounter: Counter?,
     relapses: List<Relapse>,
+    dailyRecords: List<DailyRecord>,
     currentStreakDays: Long,
     bestStreakDays: Long,
     currentEpochDay: Long,
@@ -804,12 +808,19 @@ private fun PageCalendario(
 
     val formattedMonthYear = DateUtils.formatMonthYearEs(displayedCalendar.timeInMillis)
 
-    val daysInMonth = remember(displayedCalendar, relapses, activeCounter, currentEpochDay) {
+    val daysInMonth = remember(
+        displayedCalendar,
+        relapses,
+        dailyRecords,
+        activeCounter,
+        currentEpochDay
+    ) {
         CalendarMonthUtils.calculateMonthDays(
             displayedCalendar = displayedCalendar,
             activeCounter = activeCounter,
             relapses = relapses,
-            currentTimeMillis = System.currentTimeMillis()
+            currentTimeMillis = System.currentTimeMillis(),
+            dailyRecords = dailyRecords
         )
     }
 
@@ -948,7 +959,6 @@ private fun PageCalendario(
                                 week.forEach { dayInfo ->
                                     CalendarDayCell(
                                         dayInfo = dayInfo,
-                                        isSelected = selectedDayDetail == dayInfo,
                                         onClick = { selectedDayDetail = dayInfo }
                                     )
                                 }
@@ -958,16 +968,7 @@ private fun PageCalendario(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Leyenda de diferenciación visual
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LegendItem(color = EmeraldAccent, label = "Sobrio completado")
-                        LegendItem(color = MaterialTheme.colorScheme.secondary, label = "Recaída")
-                        LegendItem(color = PrimaryDeep, label = "Hoy (en curso)")
-                    }
+                    CalendarLegend()
                 }
             }
         }
@@ -992,7 +993,9 @@ private fun PageCalendario(
 
                     Button(
                         onClick = onRecordRelapseClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryDeep),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
@@ -1131,33 +1134,32 @@ private fun StreaksSummaryCard(
 @Composable
 private fun CalendarDayCell(
     dayInfo: CalendarDayInfo,
-    isSelected: Boolean,
     onClick: () -> Unit
 ) {
     val isOutsideCurrentMonth = !dayInfo.isCurrentMonth
     val colorScheme = MaterialTheme.colorScheme
+    val isDarkTheme = colorScheme.background.luminance() < 0.5f
     val bgColor = when {
         isOutsideCurrentMonth -> Color.Transparent
-        isSelected -> colorScheme.primaryContainer
-        dayInfo.isToday -> colorScheme.primaryContainer
-        dayInfo.hasRelapse -> colorScheme.secondaryContainer
-        dayInfo.isSober -> colorScheme.tertiaryContainer
+        dayInfo.isToday || dayInfo.hasRelapse -> Color.Transparent
+        dayInfo.isSober -> colorScheme.primary
         else -> Color.Transparent
     }
 
     val textColor = when {
-        isOutsideCurrentMonth -> colorScheme.onSurfaceVariant
-        isSelected || dayInfo.isToday -> colorScheme.onPrimaryContainer
-        dayInfo.hasRelapse -> colorScheme.onSecondaryContainer
-        dayInfo.isSober -> colorScheme.onTertiaryContainer
+        isOutsideCurrentMonth -> if (isDarkTheme) {
+            colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        } else {
+            colorScheme.onSurface.copy(alpha = 0.25f)
+        }
+        dayInfo.isSober && !dayInfo.isToday -> colorScheme.onPrimary
         else -> colorScheme.onSurface
     }
 
     val border = when {
         isOutsideCurrentMonth -> null
-        isSelected -> BorderStroke(2.dp, colorScheme.primary)
+        dayInfo.hasRelapse -> BorderStroke(1.dp, CalendarRelapseColor)
         dayInfo.isToday -> BorderStroke(2.dp, colorScheme.primary)
-        dayInfo.hasRelapse -> BorderStroke(1.dp, colorScheme.secondary)
         else -> null
     }
 
@@ -1188,16 +1190,47 @@ private fun CalendarDayCell(
     }
 }
 
+private val CalendarRelapseColor = Color(0xFFFF9800)
+
 @Composable
-private fun LegendItem(color: Color, label: String) {
+private fun CalendarLegend() {
+    val colorScheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LegendItem(fillColor = colorScheme.primary, label = "Sobrio")
+        LegendItem(borderColor = CalendarRelapseColor, label = "Recaída")
+        LegendItem(borderColor = colorScheme.primary, label = "Hoy")
+    }
+}
+
+@Composable
+private fun LegendItem(
+    label: String,
+    fillColor: Color = Color.Transparent,
+    borderColor: Color? = null
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(10.dp)
-                .background(color, CircleShape)
+                .size(12.dp)
+                .background(fillColor, CircleShape)
+                .then(
+                    if (borderColor != null) {
+                        Modifier.border(1.dp, borderColor, CircleShape)
+                    } else {
+                        Modifier
+                    }
+                )
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(text = label, fontSize = 11.sp, color = TextSecondary)
+        Text(
+                text = label,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

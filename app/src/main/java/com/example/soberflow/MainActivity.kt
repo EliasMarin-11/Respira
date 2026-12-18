@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soberflow.data.local.AppDatabase
 import com.example.soberflow.data.repository.CounterRepositoryImpl
+import com.example.soberflow.data.repository.DailyRecordRepositoryImpl
 import com.example.soberflow.data.repository.HabitRepositoryImpl
 import com.example.soberflow.data.repository.RelapseRepositoryImpl
 import com.example.soberflow.domain.usecase.AddCounterUseCase
@@ -66,6 +67,7 @@ class MainActivity : FragmentActivity() {
         val database = AppDatabase.getDatabase(applicationContext)
 
         val counterRepository = CounterRepositoryImpl(database.counterDao())
+        val dailyRecordRepository = DailyRecordRepositoryImpl(database.dailyRecordDao())
         val relapseRepository = RelapseRepositoryImpl(database.relapseDao())
         val habitRepository = HabitRepositoryImpl(database.habitDao())
 
@@ -147,6 +149,7 @@ class MainActivity : FragmentActivity() {
                                     ),
                                     habitRepository = habitRepository,
                                     relapseRepository = relapseRepository,
+                                    dailyRecordRepository = dailyRecordRepository,
                                     userPreferencesRepository = soberFlowApp.userPreferencesRepository
                                 )
                             )

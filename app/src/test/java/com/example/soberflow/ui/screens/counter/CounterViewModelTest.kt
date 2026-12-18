@@ -1,13 +1,17 @@
 package com.example.soberflow.ui.screens.counter
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.viewModelScope
 import com.example.soberflow.data.local.entity.HabitEntity
 import com.example.soberflow.data.local.entity.HabitLogEntity
 import com.example.soberflow.data.local.preferences.CurrencySymbol
 import com.example.soberflow.data.local.preferences.UserPreferencesRepository
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
+import com.example.soberflow.domain.model.DailyRecordStatus
 import com.example.soberflow.domain.model.Relapse
 import com.example.soberflow.domain.repository.CounterRepository
+import com.example.soberflow.domain.repository.DailyRecordRepository
 import com.example.soberflow.domain.repository.HabitRepository
 import com.example.soberflow.domain.repository.RelapseRepository
 import com.example.soberflow.domain.usecase.AddCounterUseCase
@@ -17,7 +21,9 @@ import com.example.soberflow.domain.usecase.GetCountersUseCase
 import com.example.soberflow.domain.usecase.RecordRelapseUseCase
 import com.example.soberflow.domain.usecase.UpdateCounterUseCase
 import com.example.soberflow.util.MainDispatcherRule
+import com.example.soberflow.util.DateUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +33,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.Calendar
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CounterViewModelTest {
@@ -39,6 +47,12 @@ class CounterViewModelTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
+    private val viewModels = mutableListOf<CounterViewModel>()
+
+    @After
+    fun cancelViewModelScopes() {
+        viewModels.forEach { it.viewModelScope.cancel() }
+    }
 
     private class FakeCounterRepository : CounterRepository {
         val countersFlow = MutableStateFlow<List<Counter>>(emptyList())
@@ -80,6 +94,16 @@ class CounterViewModelTest {
         override suspend fun insertRelapse(relapse: Relapse): Long = 1L
     }
 
+    private class FakeDailyRecordRepository : DailyRecordRepository {
+        val recordsFlow = MutableStateFlow<List<DailyRecord>>(emptyList())
+        override fun getRecordsByCounter(counterId: Long): Flow<List<DailyRecord>> = recordsFlow
+        override suspend fun saveRecords(records: List<DailyRecord>) {
+            recordsFlow.value = (recordsFlow.value + records).associateBy { it.dateEpochDay }
+                .values
+                .sortedBy { it.dateEpochDay }
+        }
+    }
+
     private fun createPreferencesRepository(scope: CoroutineScope): UserPreferencesRepository {
         val testFile = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(
@@ -94,6 +118,7 @@ class CounterViewModelTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         counterRepo.countersFlow.value = listOf(
@@ -112,9 +137,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(now)
         )
+        viewModels += viewModel
 
         val state = viewModel.uiState.first { !it.isLoading }
 
@@ -126,10 +153,64 @@ class CounterViewModelTest {
     }
 
     @Test
+    fun persistsPastDaysAndCalculatesStreaksWithoutResettingCounterStart() = runTest {
+        val counterRepo = FakeCounterRepository()
+        val habitRepo = FakeHabitRepository()
+        val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
+        val prefsRepo = createPreferencesRepository(backgroundScope)
+        val startDate = localDate(2025, Calendar.MAY, 10, 9)
+        val relapseDate = localDate(2025, Calendar.MAY, 12, 12)
+        val now = localDate(2025, Calendar.MAY, 15, 12)
+        counterRepo.countersFlow.value = listOf(
+            Counter(id = 1, name = "Alcohol", startDate = startDate)
+        )
+        relapseRepo.relapsesFlow.value = listOf(
+            Relapse(
+                id = 1,
+                counterId = 1,
+                timestamp = relapseDate,
+                trigger = "Estrés",
+                note = ""
+            )
+        )
+
+        val viewModel = CounterViewModel(
+            getCountersUseCase = GetCountersUseCase(counterRepo),
+            addCounterUseCase = AddCounterUseCase(counterRepo),
+            updateCounterUseCase = UpdateCounterUseCase(counterRepo),
+            deleteCounterUseCase = DeleteCounterUseCase(counterRepo),
+            calculateSobrietyStatsUseCase = CalculateSobrietyStatsUseCase(),
+            recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
+            habitRepository = habitRepo,
+            relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
+            userPreferencesRepository = prefsRepo,
+            tickerFlow = flowOf(now)
+        )
+        viewModels += viewModel
+
+        val state = viewModel.uiState.first { it.dailyRecords.size == 5 }
+
+        assertEquals(
+            DailyRecordStatus.HAS_RELAPSE,
+            state.dailyRecords.single {
+                it.dateEpochDay == DateUtils.currentEpochDay(relapseDate)
+            }.status
+        )
+        assertEquals(2L, state.currentStreakDays)
+        assertEquals(2L, state.bestStreakDays)
+
+        viewModel.restartJourney()
+        assertEquals(startDate, counterRepo.countersFlow.value.single().startDate)
+    }
+
+    @Test
     fun currencyPreferenceChangesAreReflectedInCounterState() = runTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         val viewModel = CounterViewModel(
@@ -141,9 +222,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(System.currentTimeMillis())
         )
+        viewModels += viewModel
 
         viewModel.uiState.first { !it.isLoading }
         prefsRepo.updateCurrency(CurrencySymbol.GBP)
@@ -157,6 +240,7 @@ class CounterViewModelTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         counterRepo.countersFlow.value = listOf(
@@ -175,9 +259,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(now)
         )
+        viewModels += viewModel
 
         viewModel.uiState.first { !it.isLoading }
 
@@ -192,6 +278,7 @@ class CounterViewModelTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         val now = System.currentTimeMillis()
@@ -205,9 +292,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(now)
         )
+        viewModels += viewModel
 
         viewModel.selectTab(1)
         assertEquals(1, viewModel.uiState.value.selectedTab)
@@ -221,6 +310,7 @@ class CounterViewModelTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         habitRepo.habitsFlow.value = listOf(
@@ -238,9 +328,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(now)
         )
+        viewModels += viewModel
 
         viewModel.deleteHabit(10L)
         assertEquals(listOf(10L), habitRepo.deletedHabitIds)
@@ -251,6 +343,7 @@ class CounterViewModelTest {
         val counterRepo = FakeCounterRepository()
         val habitRepo = FakeHabitRepository()
         val relapseRepo = FakeRelapseRepository()
+        val dailyRecordRepo = FakeDailyRecordRepository()
         val prefsRepo = createPreferencesRepository(backgroundScope)
 
         val originalStartDate = System.currentTimeMillis() - 86400000L
@@ -275,9 +368,11 @@ class CounterViewModelTest {
             recordRelapseUseCase = RecordRelapseUseCase(relapseRepo, counterRepo),
             habitRepository = habitRepo,
             relapseRepository = relapseRepo,
+            dailyRecordRepository = dailyRecordRepo,
             userPreferencesRepository = prefsRepo,
             tickerFlow = flowOf(now)
         )
+        viewModels += viewModel
 
         viewModel.uiState.first { !it.isLoading }
 
@@ -299,4 +394,10 @@ class CounterViewModelTest {
         assertEquals(150.0, updatedCounter?.monthlyCost ?: 0.0, 0.01)
         assertEquals(60, updatedCounter?.dailyMinutes)
     }
+
+    private fun localDate(year: Int, month: Int, day: Int, hour: Int): Long =
+        Calendar.getInstance().apply {
+            set(year, month, day, hour, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
 }

@@ -11,7 +11,7 @@ data class Habit(
     val streakDays: Int = 0,
 )
 
-fun HabitEntity.toDomain(): Habit {
+fun HabitEntity.toDomain(isCompletedToday: Boolean): Habit {
     return Habit(
         id = id,
         title = title,

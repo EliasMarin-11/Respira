@@ -11,6 +11,21 @@ import java.util.TimeZone
 class DateUtilsFormatTest {
 
     @Test
+    fun nextLocalDayStartAdvancesEpochDay() {
+        val beforeMidnight = Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 18, 23, 59, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+
+        val nextDayStart = DateUtils.nextLocalDayStartMillis(beforeMidnight)
+
+        assertEquals(
+            DateUtils.currentEpochDay(beforeMidnight) + 1,
+            DateUtils.currentEpochDay(nextDayStart)
+        )
+    }
+
+    @Test
     fun testDateFormattingAlwaysUsesSpanishEvenWhenDeviceLocaleIsUS() {
         val originalLocale = Locale.getDefault()
         try {

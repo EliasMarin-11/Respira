@@ -2,7 +2,10 @@ package com.example.soberflow.domain.util
 
 import com.example.soberflow.domain.model.CalendarDayInfo
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
+import com.example.soberflow.domain.model.DailyRecordStatus
 import com.example.soberflow.domain.model.Relapse
+import com.example.soberflow.util.DateUtils
 import java.util.Calendar
 
 object CalendarMonthUtils {
@@ -16,7 +19,8 @@ object CalendarMonthUtils {
         displayedCalendar: Calendar,
         activeCounter: Counter?,
         relapses: List<Relapse>,
-        currentTimeMillis: Long
+        currentTimeMillis: Long,
+        dailyRecords: List<DailyRecord> = emptyList()
     ): List<CalendarDayInfo> {
         if (activeCounter == null) return emptyList()
 
@@ -61,6 +65,7 @@ object CalendarMonthUtils {
 
         val earliestStart = (relapses.map { it.timestamp } + activeCounter.startDate).minOrNull()
             ?: activeCounter.startDate
+        val recordsByDay = dailyRecords.associateBy { it.dateEpochDay }
 
         for (day in 1..daysInMonth) {
             val dayStartCal = (cal.clone() as Calendar).apply {
@@ -89,15 +94,22 @@ object CalendarMonthUtils {
 
             val isFuture = dayStartCal.timeInMillis > currentTimeMillis
 
-            val isBeforeStart = dayEndCal.timeInMillis < earliestStart
+            val epochDay = DateUtils.currentEpochDay(dayStartCal.timeInMillis)
+            val dailyRecord = recordsByDay[epochDay]
+            val isBeforeStart = dailyRecord == null && dayEndCal.timeInMillis < earliestStart
 
             val relapsesOnDay = relapses.filter { relapse ->
                 relapse.timestamp in dayStartCal.timeInMillis..dayEndCal.timeInMillis
             }
 
-            val isDayCompleted = currentTimeMillis >= nextDayStartMillis
-            val hasRelapse = relapsesOnDay.isNotEmpty()
-            val isSober = !isBeforeStart && isDayCompleted && !hasRelapse
+            val isDayCompleted = dailyRecord != null || currentTimeMillis >= nextDayStartMillis
+            val hasRelapse = relapsesOnDay.isNotEmpty() ||
+                    dailyRecord?.status == DailyRecordStatus.HAS_RELAPSE
+            val isSober = when {
+                isFuture -> false
+                dailyRecord != null -> dailyRecord.status == DailyRecordStatus.IS_SOBER
+                else -> !isBeforeStart && isDayCompleted && !hasRelapse
+            }
 
             result.add(
                 CalendarDayInfo(

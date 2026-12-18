@@ -1,6 +1,8 @@
 package com.example.soberflow.domain.util
 
 import com.example.soberflow.domain.model.Counter
+import com.example.soberflow.domain.model.DailyRecord
+import com.example.soberflow.domain.model.DailyRecordStatus
 import com.example.soberflow.domain.model.Relapse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,5 +141,60 @@ class CalendarMonthUtilsTest {
         val day15 = monthDays.first { it.isCurrentMonth && it.dayNumber == 15 }
         assertTrue(day15.isFuture)
         assertFalse(day15.isSober)
+    }
+
+    @Test
+    fun persistedDailyRecordsKeepHistoricalColorsAfterCounterRestart() {
+        val tz = TimeZone.getDefault()
+        val restartedStart = Calendar.getInstance(tz).apply {
+            set(2025, Calendar.MAY, 8, 10, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val counter = Counter(
+            id = 1L,
+            name = "Tabaco",
+            startDate = restartedStart.timeInMillis
+        )
+        val dailyRecords = listOf(
+            DailyRecord(
+                counterId = 1L,
+                dateEpochDay = epochDay(tz, 2025, Calendar.MAY, 3),
+                status = DailyRecordStatus.IS_SOBER
+            ),
+            DailyRecord(
+                counterId = 1L,
+                dateEpochDay = epochDay(tz, 2025, Calendar.MAY, 5),
+                status = DailyRecordStatus.HAS_RELAPSE
+            )
+        )
+        val checkTime = Calendar.getInstance(tz).apply {
+            set(2025, Calendar.MAY, 10, 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val days = CalendarMonthUtils.calculateMonthDays(
+            displayedCalendar = restartedStart,
+            activeCounter = counter,
+            relapses = emptyList(),
+            currentTimeMillis = checkTime.timeInMillis,
+            dailyRecords = dailyRecords
+        )
+
+        val persistedSoberDay = days.first { it.dayNumber == 3 && it.isCurrentMonth }
+        assertTrue(persistedSoberDay.isSober)
+        assertFalse(persistedSoberDay.isBeforeStart)
+
+        val persistedRelapseDay = days.first { it.dayNumber == 5 && it.isCurrentMonth }
+        assertTrue(persistedRelapseDay.hasRelapse)
+        assertFalse(persistedRelapseDay.isSober)
+    }
+
+    private fun epochDay(timeZone: TimeZone, year: Int, month: Int, day: Int): Long {
+        val date = Calendar.getInstance(timeZone).apply {
+            set(year, month, day, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val offset = timeZone.getOffset(date)
+        return (date + offset) / 86_400_000L
     }
 }
