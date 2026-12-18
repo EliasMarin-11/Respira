@@ -165,7 +165,7 @@ fun HabitsScreen(
                 }
             },
             shape = RoundedCornerShape(24.dp),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     }
 }

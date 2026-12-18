@@ -44,8 +44,6 @@ import com.example.soberflow.ui.theme.BackgroundLight
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MintaContainer
 import com.example.soberflow.ui.theme.PrimaryDeep
-import com.example.soberflow.ui.theme.StreakOrangeText
-import com.example.soberflow.ui.theme.StreakPeachBg
 import com.example.soberflow.ui.theme.TextPrimary
 import com.example.soberflow.ui.theme.TextSecondary
 import com.example.soberflow.util.Formatters
@@ -62,7 +60,7 @@ fun DashboardScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = BackgroundLight
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         if (uiState.isLoading) {
             Box(
@@ -143,8 +141,8 @@ fun DashboardScreen(
                         value = "${uiState.totalRelapses}",
                         subtitle = if (uiState.totalRelapses == 1) "recaída registrada" else "recaídas registradas",
                         icon = Icons.Default.Refresh,
-                        iconBackgroundColor = StreakPeachBg,
-                        iconTintColor = StreakOrangeText,
+                        iconBackgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTintColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         accessibilityDescription = "Historial de recaídas: ${uiState.totalRelapses} recaídas registradas"
                     )
                 }
@@ -271,7 +269,10 @@ private fun MetricCard(
                 contentDescription = accessibilityDescription
             },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -299,7 +300,7 @@ private fun MetricCard(
                 text = title.uppercase(),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 1.0.sp
             )
 
@@ -309,7 +310,7 @@ private fun MetricCard(
                 text = value,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.primary
             )
 
             Text(
