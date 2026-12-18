@@ -77,7 +77,7 @@ fun SplashScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_soberflow_logo),
-                contentDescription = "SoberFlow Logo",
+                contentDescription = "Logotipo de Respira",
                 colorFilter = ColorFilter.tint(EmeraldAccent),
                 modifier = Modifier.size(150.dp)
             )

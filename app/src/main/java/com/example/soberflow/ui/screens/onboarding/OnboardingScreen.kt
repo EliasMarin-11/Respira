@@ -213,7 +213,7 @@ private fun StepReason(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "¡Bienvenido a SoberFlow!",
+            text = "¡Bienvenido a Respira!",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary

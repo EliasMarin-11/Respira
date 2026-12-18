@@ -262,7 +262,7 @@ fun SettingsScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Android puede incluir los datos de SoberFlow en la copia de seguridad del dispositivo.",
+                                text = "Android puede incluir los datos de Respira en la copia de seguridad del dispositivo.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Campo de texto reutilizable y estilizado para SoberFlow con esquinas redondeadas de 16dp,
+ * Campo de texto reutilizable y estilizado para Respira con esquinas redondeadas de 16dp,
  * contenedor adaptado a Material 3, soporte de iconos, botón de limpieza automática y mensajes de aviso/error.
  */
 @Composable

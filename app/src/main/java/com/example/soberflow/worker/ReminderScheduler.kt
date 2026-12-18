@@ -17,8 +17,10 @@ object ReminderScheduler {
                 TimeUnit.HOURS
             ).build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "SoberFlowDailyReminder",
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelUniqueWork("SoberFlowDailyReminder")
+        workManager.enqueueUniquePeriodicWork(
+            "RespiraDailyReminder",
             ExistingPeriodicWorkPolicy.KEEP,
             reminderWorkRequest
         )
