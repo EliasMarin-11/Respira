@@ -2,7 +2,10 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
+}
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
