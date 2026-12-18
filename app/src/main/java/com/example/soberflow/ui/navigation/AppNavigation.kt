@@ -15,7 +15,7 @@ import com.example.soberflow.ui.screens.settings.SettingsScreen
 import com.example.soberflow.ui.screens.settings.SettingsViewModel
 
 /**
- * Contenedor principal de navegación de SoberFlow.
+ * Contenedor principal de navegación de Respira.
  * Enruta la pantalla principal MainScreen (HU-14) y la pantalla dedicada de Ajustes (HU-07).
  */
 @Composable

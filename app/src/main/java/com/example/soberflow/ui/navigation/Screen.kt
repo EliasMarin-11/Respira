@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Rutas de navegación de la aplicación SoberFlow.
+ * Rutas de navegación de la aplicación Respira.
  */
 sealed class Screen(
     val route: String,

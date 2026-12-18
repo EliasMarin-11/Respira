@@ -52,7 +52,7 @@ import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MyApplicationCloneTheme
 
 /**
- * Actividad principal de SoberFlow.
+ * Actividad principal de Respira.
  * Gestiona el ciclo de vida, el portón biométrico (HU-08) y la navegación (TECH-02).
  */
 class MainActivity : FragmentActivity() {
@@ -72,9 +72,9 @@ class MainActivity : FragmentActivity() {
         val habitRepository = HabitRepositoryImpl(database.habitDao())
 
         setContent {
-            val soberFlowApp = application as? SoberFlowApp
-                ?: error("SoberFlowApp no está configurado en AndroidManifest.xml")
-            val userPreferences by soberFlowApp.userPreferencesRepository.userPreferencesFlow
+            val respiraApp = application as? SoberFlowApp
+                ?: error("La clase de aplicación no está configurada en AndroidManifest.xml")
+            val userPreferences by respiraApp.userPreferencesRepository.userPreferencesFlow
                 .collectAsState(initial = null)
 
             MyApplicationCloneTheme(
@@ -106,7 +106,7 @@ class MainActivity : FragmentActivity() {
                                 factory = OnboardingViewModelFactory(
                                     counterRepository = counterRepository,
                                     habitRepository = habitRepository,
-                                    userPreferencesRepository = soberFlowApp.userPreferencesRepository
+                                    userPreferencesRepository = respiraApp.userPreferencesRepository
                                 )
                             )
 
@@ -129,7 +129,7 @@ class MainActivity : FragmentActivity() {
                             // 3. ViewModel de bloqueo biométrico (parámetro: preferencesRepository)
                             val biometricLockViewModel: BiometricLockViewModel = viewModel(
                                 factory = BiometricLockViewModelFactory(
-                                    preferencesRepository = soberFlowApp.userPreferencesRepository
+                                    preferencesRepository = respiraApp.userPreferencesRepository
                                 )
                             )
 
@@ -150,7 +150,7 @@ class MainActivity : FragmentActivity() {
                                     habitRepository = habitRepository,
                                     relapseRepository = relapseRepository,
                                     dailyRecordRepository = dailyRecordRepository,
-                                    userPreferencesRepository = soberFlowApp.userPreferencesRepository
+                                    userPreferencesRepository = respiraApp.userPreferencesRepository
                                 )
                             )
 
@@ -159,14 +159,14 @@ class MainActivity : FragmentActivity() {
                                 factory = DashboardViewModelFactory(
                                     counterRepository = counterRepository,
                                     relapseRepository = relapseRepository,
-                                    userPreferencesRepository = soberFlowApp.userPreferencesRepository
+                                    userPreferencesRepository = respiraApp.userPreferencesRepository
                                 )
                             )
 
                             // 6. ViewModel de Ajustes (parámetro: userPreferencesRepository)
                             val settingsViewModel: SettingsViewModel = viewModel(
                                 factory = SettingsViewModelFactory(
-                                    preferencesRepository = soberFlowApp.userPreferencesRepository
+                                    preferencesRepository = respiraApp.userPreferencesRepository
                                 )
                             )
 
@@ -189,8 +189,8 @@ class MainActivity : FragmentActivity() {
                                             BiometricAuthStatus.AVAILABLE
                                         ) {
                                             biometricAuthManager.authenticate(
-                                                title = "Autenticación requerida",
-                                                subtitle = "Desbloquea SoberFlow para continuar",
+                                                title = "Respira - Verificación Biométrica",
+                                                subtitle = "Escanea tu huella dactilar para desbloquear la aplicación",
                                                 negativeButtonText = "Cancelar",
                                                 onResult = { result ->
                                                     biometricLockViewModel.onAuthResult(result)
@@ -203,8 +203,8 @@ class MainActivity : FragmentActivity() {
                                         errorMessage = state.errorMessage,
                                         onUnlockClick = {
                                             biometricAuthManager.authenticate(
-                                                title = "Autenticación requerida",
-                                                subtitle = "Desbloquea SoberFlow para continuar",
+                                                title = "Respira - Verificación Biométrica",
+                                                subtitle = "Escanea tu huella dactilar para desbloquear la aplicación",
                                                 negativeButtonText = "Cancelar",
                                                 onResult = { result ->
                                                     biometricLockViewModel.onAuthResult(result)

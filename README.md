@@ -1,4 +1,4 @@
-# SoberFlow
+# Respira
 
 > **Aplicación móvil nativa en Kotlin para el seguimiento de sobriedad, gestión de hábitos saludables y control de ahorro personal.**
 
@@ -6,7 +6,7 @@
 
 ## Descripción del Proyecto
 
-**SoberFlow** es una aplicación móvil nativa desarrollada en Kotlin para Android que ayuda a los usuarios a realizar un seguimiento preciso de su tiempo sobrio frente a múltiples adicciones o conductas a abandonar (alcohol, tabaco, apuestas, redes sociales, etc.).
+**Respira** es una aplicación móvil nativa desarrollada en Kotlin para Android que ayuda a los usuarios a realizar un seguimiento preciso de su tiempo sobrio frente a múltiples adicciones o conductas a abandonar (alcohol, tabaco, apuestas, redes sociales, etc.).
 
 El proyecto se alinea con el **ODS 3 (Salud y Bienestar)** de la Agenda 2030, ofreciendo herramientas visuales para calcular en tiempo real el dinero ahorrado (€) y el tiempo ganado, junto a un diario de reflexión ante recaídas, seguimiento de hábitos positivos diarios, protección biométrica por huella dactilar y notificaciones locales programadas.
 

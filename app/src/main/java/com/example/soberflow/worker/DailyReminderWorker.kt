@@ -27,7 +27,7 @@ class DailyReminderWorker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Recordatorio Diario de Sobriedad",
+                "Notificaciones de Respira",
                 NotificationManager.IMPORTANCE_HIGH
             )
             notificationManager.createNotificationChannel(channel)
@@ -35,7 +35,7 @@ class DailyReminderWorker(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("SoberFlow 🌟")
+            .setContentTitle("Respira")
             .setContentText("¡Hora de registrar tu progreso de hoy y mantener tu racha!")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
