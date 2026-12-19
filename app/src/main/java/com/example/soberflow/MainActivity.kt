@@ -1,5 +1,10 @@
 package com.example.soberflow
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.example.soberflow.ui.screens.splash.SplashScreen
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,12 +55,18 @@ import com.example.soberflow.ui.screens.settings.SettingsViewModel
 import com.example.soberflow.ui.screens.settings.SettingsViewModelFactory
 import com.example.soberflow.ui.theme.EmeraldAccent
 import com.example.soberflow.ui.theme.MyApplicationCloneTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 /**
  * Actividad principal de Respira.
  * Gestiona el ciclo de vida, el portón biométrico (HU-08) y la navegación (TECH-02).
  */
 class MainActivity : FragmentActivity() {
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* sin acción */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,7 +145,27 @@ class MainActivity : FragmentActivity() {
                             )
 
                             val biometricState by biometricLockViewModel.state.collectAsState()
-
+                            LaunchedEffect(Unit) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    ContextCompat.checkSelfPermission(
+                                        this@MainActivity, Manifest.permission.POST_NOTIFICATIONS
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            }
+                            DisposableEffect(Unit) {
+                                val activityLifecycle = this@MainActivity.lifecycle
+                                val observer = LifecycleEventObserver { _, event ->
+                                    // ON_STOP y no ON_PAUSE: el diálogo biométrico pausa la actividad.
+                                    // Se ignora al rotar la pantalla.
+                                    if (event == Lifecycle.Event.ON_STOP && !this@MainActivity.isChangingConfigurations) {
+                                        biometricLockViewModel.lockIfEnabled()
+                                    }
+                                }
+                                activityLifecycle.addObserver(observer)
+                                onDispose { activityLifecycle.removeObserver(observer) }
+                            }
                             // 4. ViewModel principal de Contadores y Recaídas
                             val counterViewModel: CounterViewModel = viewModel(
                                 factory = CounterViewModelFactory(
