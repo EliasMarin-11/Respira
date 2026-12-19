@@ -31,6 +31,6 @@ class CounterRepositoryImpl(
     }
 
     override suspend fun deleteCounter(counter: Counter) {
-        counterDao.deleteCounter(counter.toEntity())
+        counterDao.deleteCounterWithData(counter.toEntity())
     }
 }
