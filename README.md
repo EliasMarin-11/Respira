@@ -90,7 +90,7 @@ com.example.soberflow
 │   │   └── preferences
 │   │       ├── CurrencySymbol.kt       # Enumeración de divisas de ahorro
 │   │       ├── UserPreferences.kt     # Clase de datos de preferencias
-│   │       └── UserPreferencesRepository.kt # Repositorio de Jetpack DataStore
+│   │       └── UserPreferencesRepository.kt # Gestor de Jetpack DataStore
 │   └── repository
 │       ├── CounterRepositoryImpl.kt    # Implementación del repositorio de contadores
 │       ├── HabitRepositoryImpl.kt      # Implementación del repositorio de hábitos
@@ -194,9 +194,9 @@ com.example.soberflow
 
 ## Muestra de Interfaz de Usuario
 
-| Dashboard de Sobriedad | Diario & Recaídas | Gestor de Hábitos | Ajustes & Modo Oscuro |
-| :---: | :---: | :---: | :---: |
-| *(Captura de pantalla)* | *(Captura de pantalla)* | *(Captura de pantalla)* | *(Captura de pantalla)* |
+| Dashboard de Sobriedad (Modo Claro) | Historial & Calendario | Gestor de Hábitos | Ajustes & Configuración | Dashboard (Modo Oscuro) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Dashboard Claro](docs/screenshots/pantalla_modo_claro.png) | ![Calendario](docs/screenshots/pantalla_calendario.png) | ![Hábitos](docs/screenshots/pantalla_habitos.png) | ![Ajustes](docs/screenshots/pantalla_ajustes.png) | ![Dashboard Oscuro](docs/screenshots/pantalla_modo_oscuro.png) |
 
 ---
 
@@ -218,7 +218,7 @@ git clone https://github.com/EliasMarin-11/Respira.git
 # 2. Acceder al directorio raíz del proyecto
 cd Respira
 
-# 3. Otorgar permisos de ejecución al script ejecutor de Gradle (Linux/macOS)
+# 3. Asignar permisos de ejecución al script ejecutor de Gradle (Linux/macOS)
 chmod +x gradlew
 
 # 4. Compilar la aplicación en modalidad de depuración
@@ -234,8 +234,18 @@ chmod +x gradlew
 
 ## Integrantes del Equipo y Créditos Académicos
 
-El proyecto ha sido elaborado de forma colaborativa para la asignatura Programación de Aplicaciones Móviles Nativas (PAMN) del Grado en Ingeniería Informática de la Universidad de Las Palmas de Gran Canaria (ULPGC).
+El proyecto ha sido elaborado mediante una metodología de desarrollo colaborativo continuo entre los tres integrantes del equipo para la asignatura Programación de Aplicaciones Móviles Nativas (PAMN) del Grado en Ingeniería Informática de la Universidad de Las Palmas de Gran Canaria (ULPGC).
 
-- **Miguel Alonso Corimanya Rojas** (`@AlonsoCR05`) — Desarrollo de la capa de datos, Room Database y modelos de dominio.
-- **Elías Marín Otero** (`@EliasMarin-11`) — Desarrollo de la capa de presentación, ViewModel e interfaz en Jetpack Compose.
-- **Alejandro José Mentado García** (`@Alejajadro05`) — Integración de componentes nativos, automatización de CI/CD y pruebas.
+A lo largo de todo el ciclo de vida del software, los tres desarrolladores (Miguel Alonso Corimanya Rojas, Elías Marín Otero y Alejandro José Mentado García) participaron de manera conjunta en la definición de requisitos, sesiones de programación en pareja (*pair programming*), revisiones de código cruzadas y diseño transversal de las distintas Historias de Usuario (HU) y tareas técnicas (TECH).
+
+La distribución del liderazgo técnico e implementación principal por módulos se estructuró de la siguiente forma:
+
+- **Miguel Alonso Corimanya Rojas** (`@AlonsoCR05`) — Liderazgo de la capa de datos (`TECH-01`), persistencia relacional con Room Database, definición de DAOs y entidades, desarrollo del almacén de preferencias en Jetpack DataStore (`TECH-04`), modelos de dominio y casos de uso (`HU-01` a `HU-06`), soporte de divisas (`HU-11`), diseño de los componentes táctiles personalizados (`HU-28`) y redacción de la documentación técnica.
+- **Elías Marín Otero** (`@EliasMarin-11`) — Liderazgo de la capa de presentación (`TECH-02`), arquitectura MVVM/UDF con `StateFlow`, navegación centralizada (`HU-12`, `HU-14`, `HU-16`), asistente modal de tarjetas (`HU-17`), presets y diálogos de borrado (`HU-19`), pulido visual de componentes M3 (`HU-20`, `HU-21`), pantalla de reflexión empática post-recaída (`HU-23`), rediseño de cabecera activa (`HU-24`), inmutabilidad de fechas (`HU-25`), personalización visual del temporizador (`HU-27`) y gestión de Pull Requests.
+- **Alejandro José Mentado García** (`@Alejajadro05`) — Liderazgo de la integración de componentes nativos de seguridad biométrica `BiometricPrompt` (`HU-08`), tareas en segundo plano con Jetpack WorkManager (`HU-09`, `HU-10`), tematización global de Modo Oscuro accesible (`HU-07`, `HU-22`), pantalla de inicio (`HU-13`), constancia semanal de hábitos (`HU-15`) y configuración de CI/CD en GitHub Actions.
+
+### Nota Técnica sobre la Autoría de Commits y Trabajo Colaborativo en Git
+
+El desarrollo del proyecto se caracterizó por un trabajo en equipo dinámico y estrecho entre los tres integrantes. Durante la fase intermedia del proyecto, el ordenador portátil de Elías Marín Otero presentó un fallo de hardware que le impidió continuar trabajando desde su propio equipo. Para evitar cualquier interrupción en el calendario de entregas, Elías continuó el desarrollo de las historias de usuario trabajando presencialmente en sesión conjunta desde el ordenador de su compañero Alejandro José Mentado García.
+
+Como consecuencia de este trabajo colaborativo directo desde una misma estación de trabajo, diversas contribuciones, integraciones de código y firmas de commits figuran registradas bajo el perfil `@Alejajadro05` (Alejandro José Mentado García), correspondiendo en realidad a desarrollo conjunto en pareja (*pair programming*) realizado por Elías Marín Otero y Alejandro José Mentado García, en coordinación continua con Miguel Alonso Corimanya Rojas.
