@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soberflow.data.local.AppDatabase
+import com.example.soberflow.data.local.preferences.UserPreferences
 import com.example.soberflow.data.repository.CounterRepositoryImpl
 import com.example.soberflow.data.repository.DailyRecordRepositoryImpl
 import com.example.soberflow.data.repository.HabitRepositoryImpl
@@ -86,10 +87,10 @@ class MainActivity : FragmentActivity() {
             val respiraApp = application as? SoberFlowApp
                 ?: error("La clase de aplicación no está configurada en AndroidManifest.xml")
             val userPreferences by respiraApp.userPreferencesRepository.userPreferencesFlow
-                .collectAsState(initial = null)
+                .collectAsState(initial = UserPreferences())
 
             MyApplicationCloneTheme(
-                darkTheme = userPreferences?.isDarkThemeEnabled ?: isSystemInDarkTheme()
+                darkTheme = userPreferences.isDarkThemeEnabled ?: isSystemInDarkTheme()
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -104,15 +105,7 @@ class MainActivity : FragmentActivity() {
                             }
                         )
                     } else {
-                        val prefs = userPreferences
-                        if (prefs == null) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = EmeraldAccent)
-                            }
-                        } else if (prefs.isFirstLaunch) {
+                        if (userPreferences.isFirstLaunch) {
                             val onboardingViewModel: OnboardingViewModel = viewModel(
                                 factory = OnboardingViewModelFactory(
                                     counterRepository = counterRepository,

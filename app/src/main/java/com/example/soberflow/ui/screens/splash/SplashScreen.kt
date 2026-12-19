@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
@@ -21,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.soberflow.R
-import com.example.soberflow.ui.theme.EmeraldAccent
+import com.example.soberflow.ui.theme.PrimaryDeep
 import kotlinx.coroutines.delay
 
 data class Quote(
@@ -64,7 +65,7 @@ fun SplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(PrimaryDeep)
             .padding(24.dp)
     ) {
         // 1. Centro — Únicamente el Logo minimalista y la Barra de Carga
@@ -78,7 +79,7 @@ fun SplashScreen(
             Image(
                 painter = painterResource(id = R.drawable.ic_soberflow_logo),
                 contentDescription = "Logotipo de Respira",
-                colorFilter = ColorFilter.tint(EmeraldAccent),
+                colorFilter = ColorFilter.tint(Color.White),
                 modifier = Modifier.size(150.dp)
             )
 
@@ -91,8 +92,8 @@ fun SplashScreen(
                     .fillMaxWidth(0.65f)
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = EmeraldAccent,
-                trackColor = EmeraldAccent.copy(alpha = 0.2f)
+                color = Color(0xFF56D6C2),
+                trackColor = Color.White.copy(alpha = 0.2f)
             )
         }
 
@@ -110,7 +111,7 @@ fun SplashScreen(
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
                     fontStyle = FontStyle.Italic,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
+                    color = Color.White.copy(alpha = 0.9f),
                     textAlign = TextAlign.Center
                 ),
                 modifier = Modifier.fillMaxWidth(0.92f)
@@ -123,7 +124,7 @@ fun SplashScreen(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = EmeraldAccent
+                    color = Color(0xFF56D6C2)
                 )
             )
         }
