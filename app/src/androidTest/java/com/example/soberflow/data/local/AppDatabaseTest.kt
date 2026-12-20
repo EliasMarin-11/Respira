@@ -78,7 +78,7 @@ class AppDatabaseTest {
             )
 
             try {
-                CounterRepositoryImpl(database).deleteCounter(
+                CounterRepositoryImpl(database.counterDao()).deleteCounter(
                     Counter(id = counterId, name = "Test", startDate = 1_000L)
                 )
                 throw AssertionError("Expected SQLiteException from the trigger")
@@ -116,7 +116,7 @@ class AppDatabaseTest {
             )
 
             try {
-                RelapseRepositoryImpl(database).recordRelapse(
+                RelapseRepositoryImpl(database.relapseDao()).insertRelapse(
                     Relapse(
                         counterId = counterId,
                         timestamp = 3_000L,
@@ -172,7 +172,7 @@ class AppDatabaseTest {
                 id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 counterId INTEGER NOT NULL,
                 timestamp INTEGER NOT NULL,
-                trigger TEXT NOT NULL,
+                'trigger' TEXT NOT NULL,
                 note TEXT NOT NULL
             )
             """.trimIndent()
@@ -186,7 +186,7 @@ class AppDatabaseTest {
                 "(2, 99, 'Orphan habit', '', '1,2,3,4,5,6,7', 0, 0)"
         )
         legacyDatabase.execSQL(
-            "INSERT INTO relapses (id, counterId, timestamp, trigger, note) " +
+            "INSERT INTO relapses (id, counterId, timestamp, 'trigger', note) " +
                 "VALUES (1, 1, 1000, 'Valid relapse', ''), (2, 99, 1000, 'Orphan relapse', '')"
         )
         legacyDatabase.version = 1
@@ -200,7 +200,7 @@ class AppDatabaseTest {
             val relapses = database.relapseDao().getAllRelapses().first()
 
             assertEquals(listOf(1L), habits.map { it.id })
-            assertEquals(null, habits.single().lastCompletedDate)
+            assertEquals(false, habits.single().isCompletedToday)
             assertEquals(listOf(1L), relapses.map { it.id })
         } finally {
             database.close()
