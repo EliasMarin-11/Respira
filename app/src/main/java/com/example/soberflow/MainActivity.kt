@@ -164,7 +164,7 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                                 activityLifecycle.addObserver(observer)
-                                onDispose { activityLifecycle.removeObserver(observer) }
+                                    onDispose { activityLifecycle.removeObserver(observer) }
                             }
                             // 4. ViewModel principal de Contadores y Recaídas
                             val counterViewModel: CounterViewModel = viewModel(
